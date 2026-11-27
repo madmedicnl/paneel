@@ -36,8 +36,13 @@ De post wordt elke vijf minuten opnieuw gevraagd; de rest bij elke verversing
 - **machine** — load, gebruikt geheugen, schijf op `/home`, uptime.
 - **nieuwste post** — de vijf nieuwste mails: datum, afzender, onderwerp.
 - **wat er loopt** — de open punten onder een kop in een queue-bestand
-  (standaard `## Now` in `~/sdrcrow/docs/internal/TODO.md`), met een telling
-  van de punten die op iemand anders wachten. Wat niet past zegt `+N meer`.
+  (standaard `## Now` in `~/sdrcrow/docs/internal/TODO.md`). Wat niet past
+  zegt `+N meer`; een regel die "merged" zegt is afgerond werk en telt niet mee.
+- **wacht op iemand** — de punten onder `## Waiting on other people`: werk dat
+  niet aan jou is.
+- **mijn laatste mailbox-acties** — de laatste regels van letterbox' opruimlog
+  (`~/.local/share/letterbox/tidy.log`), zodat je ziet wat er uit de mailbox
+  ging zonder een logboek te lezen.
 - **projecten** — per repository de branch, het aantal gewijzigde bestanden
   (`±n`), hoeveel commits er nog niet gepusht (`↑n`) of nog niet binnengehaald
   (`↓n`) zijn, en de laatste commit.
