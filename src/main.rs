@@ -233,6 +233,15 @@ impl App {
                 }
             }
             if let Ok(mail) = self.mail_rx.try_recv() {
+                // A failed attempt keeps what was last known: an old count is
+                // truer than a blank one.
+                if mail.unread.is_none() && mail.recent.is_empty() {
+                    let problem = mail.problem;
+                    self.mail.problem = problem;
+                    self.mail_busy = false;
+                    self.last_mail = Some(Instant::now());
+                    continue;
+                }
                 self.mail = mail;
                 self.mail_busy = false;
                 self.last_mail = Some(Instant::now());
@@ -262,9 +271,14 @@ impl App {
             self.scroll = self.scroll.min(self.todos.len().saturating_sub(1));
         }
         self.system = read_system();
+        let wait = if self.mail.problem.is_some() {
+            Duration::from_secs(60)
+        } else {
+            MAIL_EVERY
+        };
         let due = self
             .last_mail
-            .map(|at| at.elapsed() > MAIL_EVERY)
+            .map(|at| at.elapsed() > wait)
             .unwrap_or(true);
         if due && !self.mail_busy {
             self.ask_for_mail();
@@ -630,8 +644,11 @@ fn fetch_mail() -> Mail {
     let lb = home().join(".local/bin/lb");
     let lb = if lb.is_file() { lb } else { PathBuf::from("lb") };
     let mut mail = Mail::default();
+    // letterbox itself gives up on a silent server after thirty seconds; the
+    // outer limit is there for a child that will not die, not to punish a slow
+    // afternoon at Gmail.
     let out = Command::new("timeout")
-        .args(["10"])
+        .args(["45"])
         .arg(&lb)
         .arg("--summary")
         .output()
@@ -645,12 +662,13 @@ fn fetch_mail() -> Mail {
     };
     if !out.status.success() {
         let why = String::from_utf8_lossy(&out.stderr);
-        mail.problem = Some(
-            why.lines()
-                .next()
-                .map(str::to_string)
-                .unwrap_or_else(|| "geen antwoord van lb".to_string()),
-        );
+        let first = why.lines().next().unwrap_or("").trim().to_string();
+        mail.problem = Some(match (out.status.code(), first.is_empty()) {
+            (Some(124), _) => "lb deed er langer dan 45 s over".to_string(),
+            (_, false) => first,
+            (Some(code), true) => format!("lb stopte met code {code}"),
+            (None, true) => "lb werd afgebroken".to_string(),
+        });
         return mail;
     }
     let text = String::from_utf8_lossy(&out.stdout);
