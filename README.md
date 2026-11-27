@@ -38,7 +38,8 @@ beeld te kloppen. `r` dwingt alles meteen, de post inbegrepen.
   gemeld; bij een fout blijven de laatste cijfers staan en volgt een nieuwe
   poging na een minuut.
 - **machine** — load, gebruikt geheugen, schijf op `/home`, uptime.
-- **nieuwste post** — de vijf nieuwste mails: datum, afzender, onderwerp.
+- **nieuwste post** — de vijf nieuwste mails: afzender en onderwerp (zonder
+  datum; de titel zegt hoeveel er ongelezen zijn).
 - **wat er loopt** — de open punten onder een kop in een queue-bestand
   (standaard `## Now` in `~/sdrcrow/docs/internal/TODO.md`). Wat niet past
   zegt `+N meer`; een regel die "merged" zegt is afgerond werk en telt niet mee.

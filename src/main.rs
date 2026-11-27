@@ -726,7 +726,10 @@ fn fetch_mail() -> Mail {
         } else if let Some(value) = line.strip_prefix("fresh ") {
             mail.fresh = value.trim().parse().ok();
         } else if let Some(rest) = line.strip_prefix("mail ") {
-            mail.recent.push(shorten(rest, 200));
+            // The date is the first thing letterbox prints and the first thing
+            // a glance does not need: the newest five are all recent, and the
+            // room is better spent on the subject.
+            mail.recent.push(shorten(without_date(rest), 200));
         }
     }
     if mail.unread.is_none() {
@@ -919,6 +922,19 @@ fn read_system() -> System {
         memory,
         uptime,
     }
+}
+
+/// `2026-11-27 08:46 from subject` without the date and time.
+fn without_date(line: &str) -> &str {
+    let mut parts = line.splitn(3, ' ');
+    let day = parts.next().unwrap_or("");
+    let clock = parts.next().unwrap_or("");
+    let rest = parts.next().unwrap_or("");
+    let looks_like_a_date = day.len() == 10
+        && day.as_bytes().get(4) == Some(&b'-')
+        && clock.len() == 5
+        && clock.as_bytes().get(2) == Some(&b':');
+    if looks_like_a_date { rest } else { line }
 }
 
 /// One line, never wider than asked.
