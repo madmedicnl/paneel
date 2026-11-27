@@ -228,32 +228,39 @@ impl App {
 
     fn run(&mut self, terminal: &mut Terminal<CrosstermBackend<Stdout>>) -> anyhow_lite::Result<()> {
         self.refresh(false);
+        let mut size = terminal.size()?;
         loop {
+            // The events are the first warning of a new size, not the only one:
+            // a terminal that shrank without an event still has to be repainted
+            // from a clean screen, or the old, wider drawing stays underneath.
+            let now = terminal.size()?;
+            if now != size {
+                size = now;
+                terminal.clear()?;
+            }
             terminal.draw(|frame| self.draw(frame))?;
             if event::poll(TICK)? {
-                if let Event::Resize(_, _) = event::read()? {
-                    terminal.clear()?;
-                    self.refresh(false);
-                    continue;
-                }
-                if let Event::Key(key) = event::read()? {
-                    if key.kind == KeyEventKind::Press {
-                        match key.code {
-                            KeyCode::Char('q') | KeyCode::Esc => self.quit = true,
-                            KeyCode::Char('r') => {
-                                // A forced refresh repaints from a clean screen:
-                                // `r` is also what a person presses when the
-                                // terminal did something odd to the picture.
-                                terminal.clear()?;
-                                self.refresh(true)
-                            }
-                            KeyCode::Down | KeyCode::Char('j') => self.scroll += 1,
-                            KeyCode::Up | KeyCode::Char('k') => {
-                                self.scroll = self.scroll.saturating_sub(1)
-                            }
-                            _ => {}
-                        }
+                match event::read()? {
+                    Event::Resize(_, _) => {
+                        terminal.clear()?;
+                        self.refresh(false);
                     }
+                    Event::Key(key) if key.kind == KeyEventKind::Press => match key.code {
+                        KeyCode::Char('q') | KeyCode::Esc => self.quit = true,
+                        KeyCode::Char('r') => {
+                            // A forced refresh repaints from a clean screen:
+                            // `r` is also what a person presses when the
+                            // terminal did something odd to the picture.
+                            terminal.clear()?;
+                            self.refresh(true);
+                        }
+                        KeyCode::Down | KeyCode::Char('j') => self.scroll += 1,
+                        KeyCode::Up | KeyCode::Char('k') => {
+                            self.scroll = self.scroll.saturating_sub(1)
+                        }
+                        _ => {}
+                    },
+                    _ => {}
                 }
             }
             // The cheap panels follow the machine; the mail follows its own
