@@ -152,7 +152,8 @@ struct App {
     last_mail: Option<Instant>,
     repos: Vec<Repo>,
     todos: Vec<Task>,
-    waiting: usize,
+    waiting: Vec<Task>,
+    log: Vec<String>,
     system: System,
     todo_names: String,
 }
@@ -200,7 +201,8 @@ impl App {
             last_mail: None,
             repos: Vec::new(),
             todos: Vec::new(),
-            waiting: 0,
+            waiting: Vec::new(),
+            log: Vec::new(),
             system: System {
                 load: "—".into(),
                 memory: "—".into(),
@@ -246,6 +248,7 @@ impl App {
     fn refresh(&mut self) {
         self.repos = self.config.repos.iter().map(|path| look_at_repo(path)).collect();
         (self.todos, self.waiting) = read_tasks(&self.config.todos);
+        self.log = read_log();
         self.todo_names = self
             .config
             .todos
@@ -305,8 +308,18 @@ impl App {
             .direction(Direction::Horizontal)
             .constraints([Constraint::Percentage(58), Constraint::Min(30)])
             .split(rows[1]);
-        self.draw_tasks(frame, middle[0]);
-        self.draw_repos(frame, middle[1]);
+        let left = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Length(13), Constraint::Min(6)])
+            .split(middle[0]);
+        let right = Layout::default()
+            .direction(Direction::Vertical)
+            .constraints([Constraint::Min(8), Constraint::Length(9)])
+            .split(middle[1]);
+        self.draw_tasks(frame, left[0]);
+        self.draw_waiting(frame, left[1]);
+        self.draw_repos(frame, right[0]);
+        self.draw_log(frame, right[1]);
 
         self.draw_status(frame, rows[2]);
     }
@@ -444,8 +457,8 @@ impl App {
             " wat er loopt · {} · {} open{} ",
             self.todo_names,
             self.todos.len(),
-            if self.waiting > 0 {
-                format!(", {} wachten", self.waiting)
+            if !self.waiting.is_empty() {
+                format!(", {} wachten", self.waiting.len())
             } else {
                 String::new()
             }
@@ -454,6 +467,57 @@ impl App {
             Paragraph::new(lines)
                 .block(Block::bordered().title(title))
                 .wrap(Wrap { trim: true }),
+            area,
+        );
+    }
+
+    fn draw_waiting(&self, frame: &mut Frame, area: Rect) {
+        let lines: Vec<Line> = if self.waiting.is_empty() {
+            vec![Line::from(Span::styled(
+                "niemand — alles ligt bij jou",
+                Style::default().fg(Color::Green),
+            ))]
+        } else {
+            self.waiting
+                .iter()
+                .take(area.height.saturating_sub(2) as usize)
+                .map(|task| {
+                    Line::from(Span::raw(shorten(
+                        &task.text,
+                        area.width.saturating_sub(3) as usize,
+                    )))
+                })
+                .collect()
+        };
+        frame.render_widget(
+            Paragraph::new(lines).block(Block::bordered().title(format!(
+                " wacht op iemand · {} ",
+                self.waiting.len()
+            ))),
+            area,
+        );
+    }
+
+    fn draw_log(&self, frame: &mut Frame, area: Rect) {
+        let lines: Vec<Line> = if self.log.is_empty() {
+            vec![Line::from(Span::styled(
+                "nog niets gedaan",
+                Style::default().fg(Color::DarkGray),
+            ))]
+        } else {
+            self.log
+                .iter()
+                .take(area.height.saturating_sub(2) as usize)
+                .map(|line| {
+                    Line::from(Span::styled(
+                        shorten(line, area.width.saturating_sub(3) as usize),
+                        Style::default().fg(Color::DarkGray),
+                    ))
+                })
+                .collect()
+        };
+        frame.render_widget(
+            Paragraph::new(lines).block(Block::bordered().title(" mijn laatste mailbox-acties ")),
             area,
         );
     }
@@ -606,9 +670,9 @@ fn fetch_mail() -> Mail {
     mail
 }
 
-fn read_tasks(sources: &[TodoSource]) -> (Vec<Task>, usize) {
+fn read_tasks(sources: &[TodoSource]) -> (Vec<Task>, Vec<Task>) {
     let mut tasks = Vec::new();
-    let mut waiting = 0;
+    let mut waiting = Vec::new();
     for source in sources {
         let Ok(text) = std::fs::read_to_string(&source.path) else {
             continue;
@@ -625,7 +689,9 @@ fn read_tasks(sources: &[TodoSource]) -> (Vec<Task>, usize) {
                 continue;
             }
             if in_waiting && line.trim_start().starts_with("- ") {
-                waiting += 1;
+                waiting.push(Task {
+                    text: shorten(&strip_markdown(line.trim_start()[2..].trim()), 300),
+                });
             }
             if !inside {
                 continue;
@@ -635,9 +701,6 @@ fn read_tasks(sources: &[TodoSource]) -> (Vec<Task>, usize) {
                 continue;
             }
             let text = strip_markdown(&line[2..]);
-            if source.heading.eq_ignore_ascii_case("waiting on other people") {
-                waiting += 1;
-            }
             tasks.push(Task {
                 text: shorten(&text, 300),
             });
@@ -699,6 +762,42 @@ fn look_at_repo(path: &Path) -> Repo {
         behind,
         last,
     }
+}
+
+/// The last few things done to the mailbox, as letterbox writes them down:
+/// `<epoch>\t<folder>\t<action>\t<query>\t<uids>`.
+fn read_log() -> Vec<String> {
+    let path = home().join(".local/share/letterbox/tidy.log");
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let mut lines: Vec<String> = text
+        .lines()
+        .rev()
+        .take(6)
+        .filter_map(|line| {
+            let mut parts = line.split('\t');
+            let stamp = parts.next()?;
+            let folder = parts.next()?;
+            let what = parts.next()?;
+            let count = parts.nth(1).map(|uids| uids.split(',').filter(|u| !u.is_empty()).count())?;
+            let when = chrono_lite(stamp.parse().ok()?);
+            Some(format!("{when}  {what}  {count} in {folder}"))
+        })
+        .collect();
+    lines.reverse();
+    lines
+}
+
+/// A unix timestamp as `27-11 08:48`, without a date library.
+fn chrono_lite(seconds: u64) -> String {
+    let out = Command::new("date")
+        .args(["-d", &format!("@{seconds}"), "+%d-%m %H:%M"])
+        .output()
+        .ok()
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_default();
+    out
 }
 
 fn read_system() -> System {
