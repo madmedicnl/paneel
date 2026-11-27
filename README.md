@@ -24,15 +24,18 @@ uit een queue-bestand, de staat van je repositories en van de machine.
 | `r` | alles verversen (ook de post) |
 | `j` / `k` | door de taken scrollen |
 
-De post wordt elke vijf minuten opnieuw gevraagd; de rest bij elke verversing
-(de klok tikt vanzelf door).
+De **post** wordt elke **tien minuten** gevraagd (één `lb --summary`, dus één
+IMAP-sessie). De **repositories, de queue, het opruimlog en de machine** worden
+elke **vijf seconden** opnieuw gelezen — dat is lokaal werk en hoort bij het
+beeld te kloppen. `r` dwingt alles meteen, de post inbegrepen.
 
 ## Wat het laat zien
 
 - **vandaag** — tijd, datum, weeknummer.
-- **post** — ongelezen in de inbox en hoeveel er in 24 uur kwam. Via
-  `lb --summary`, één IMAP-sessie; een kind dat hangt krijgt tien seconden en
-  wordt dan gemeld in plaats van voor altijd gewacht.
+- **post** — ongelezen in de inbox en hoeveel er in 24 uur kwam, elke tien
+  minuten via `lb --summary` (één IMAP-sessie). Een kind dat hangt krijgt
+  vijfenveertig seconden en wordt dan gemeld; bij een fout blijven de laatste
+  cijfers staan en volgt een nieuwe poging na een minuut.
 - **machine** — load, gebruikt geheugen, schijf op `/home`, uptime.
 - **nieuwste post** — de vijf nieuwste mails: datum, afzender, onderwerp.
 - **wat er loopt** — de open punten onder een kop in een queue-bestand

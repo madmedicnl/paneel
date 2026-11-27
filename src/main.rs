@@ -25,7 +25,12 @@ use ratatui::{Frame, Terminal};
 
 /// How often the screen is redrawn, and how often the drums are beaten.
 const TICK: Duration = Duration::from_millis(500);
-const MAIL_EVERY: Duration = Duration::from_secs(300);
+/// The post is the one thing worth a network round trip, and it is here for the
+/// overview: ten minutes is the pace.
+const MAIL_EVERY: Duration = Duration::from_secs(600);
+/// Everything else is local and cheap, so it is kept current: the repositories,
+/// the queue, the log and the machine every five seconds.
+const CHEAP_EVERY: Duration = Duration::from_secs(5);
 
 fn main() -> anyhow_lite::Result<()> {
     let config = Config::load();
@@ -150,6 +155,7 @@ struct App {
     mail_tx: Sender<Mail>,
     mail_busy: bool,
     last_mail: Option<Instant>,
+    last_cheap: Instant,
     repos: Vec<Repo>,
     todos: Vec<Task>,
     waiting: Vec<Task>,
@@ -199,6 +205,7 @@ impl App {
             mail_tx,
             mail_busy: false,
             last_mail: None,
+            last_cheap: Instant::now(),
             repos: Vec::new(),
             todos: Vec::new(),
             waiting: Vec::new(),
@@ -214,7 +221,7 @@ impl App {
     }
 
     fn run(&mut self, terminal: &mut Terminal<CrosstermBackend<Stdout>>) -> anyhow_lite::Result<()> {
-        self.refresh();
+        self.refresh(false);
         loop {
             terminal.draw(|frame| self.draw(frame))?;
             if event::poll(TICK)? {
@@ -222,7 +229,7 @@ impl App {
                     if key.kind == KeyEventKind::Press {
                         match key.code {
                             KeyCode::Char('q') | KeyCode::Esc => self.quit = true,
-                            KeyCode::Char('r') => self.refresh(),
+                            KeyCode::Char('r') => self.refresh(true),
                             KeyCode::Down | KeyCode::Char('j') => self.scroll += 1,
                             KeyCode::Up | KeyCode::Char('k') => {
                                 self.scroll = self.scroll.saturating_sub(1)
@@ -231,6 +238,11 @@ impl App {
                         }
                     }
                 }
+            }
+            // The cheap panels follow the machine; the mail follows its own
+            // slower clock, unless `r` asked for it now.
+            if self.last_cheap.elapsed() > CHEAP_EVERY {
+                self.refresh(false);
             }
             if let Ok(mail) = self.mail_rx.try_recv() {
                 // A failed attempt keeps what was last known: an old count is
@@ -253,8 +265,8 @@ impl App {
         Ok(())
     }
 
-    /// Re-read what is cheap, and ask the slow one on a thread.
-    fn refresh(&mut self) {
+    /// Re-read what is cheap, and ask the slow one on a thread when it is due.
+    fn refresh(&mut self, force_mail: bool) {
         self.repos = self.config.repos.iter().map(|path| look_at_repo(path)).collect();
         (self.todos, self.waiting) = read_tasks(&self.config.todos);
         self.log = read_log();
@@ -271,6 +283,7 @@ impl App {
             self.scroll = self.scroll.min(self.todos.len().saturating_sub(1));
         }
         self.system = read_system();
+        self.last_cheap = Instant::now();
         let wait = if self.mail.problem.is_some() {
             Duration::from_secs(60)
         } else {
@@ -280,7 +293,7 @@ impl App {
             .last_mail
             .map(|at| at.elapsed() > wait)
             .unwrap_or(true);
-        if due && !self.mail_busy {
+        if (due || force_mail) && !self.mail_busy {
             self.ask_for_mail();
         }
     }
@@ -596,6 +609,9 @@ impl App {
                 }
             })
             .unwrap_or_else(|| "…".into());
+        let left = MAIL_EVERY
+            .checked_sub(self.last_mail.map(|at| at.elapsed()).unwrap_or(MAIL_EVERY))
+            .unwrap_or_default();
         let line = Line::from(vec![
             Span::styled(" q ", Style::default().add_modifier(Modifier::REVERSED)),
             Span::raw(" stop   "),
@@ -604,7 +620,11 @@ impl App {
             Span::styled(" j/k ", Style::default().add_modifier(Modifier::REVERSED)),
             Span::raw(" taken   "),
             Span::styled(
-                format!(" post gehaald {when} geleden · {} ", stamp().clock),
+                format!(
+                    " post {when} geleden · volgende over {} min · {} ",
+                    left.as_secs().div_ceil(60),
+                    stamp().clock
+                ),
                 Style::default().fg(Color::DarkGray),
             ),
         ]);
