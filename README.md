@@ -24,7 +24,7 @@ uit een queue-bestand, de staat van je repositories en van de machine.
 | `r` | alles verversen (ook de post) |
 | `j` / `k` | door de taken scrollen |
 
-De **post** wordt elke **tien minuten** gevraagd (één `lb --summary`, dus één
+De **post** wordt elke **vijf minuten** gevraagd (één `lb --summary`, dus één
 IMAP-sessie). De **repositories, de queue, het opruimlog en de machine** worden
 elke **vijf seconden** opnieuw gelezen — dat is lokaal werk en hoort bij het
 beeld te kloppen. `r` dwingt alles meteen, de post inbegrepen.
@@ -32,10 +32,11 @@ beeld te kloppen. `r` dwingt alles meteen, de post inbegrepen.
 ## Wat het laat zien
 
 - **vandaag** — tijd, datum, weeknummer.
-- **post** — ongelezen in de inbox en hoeveel er in 24 uur kwam, elke tien
-  minuten via `lb --summary` (één IMAP-sessie). Een kind dat hangt krijgt
-  vijfenveertig seconden en wordt dan gemeld; bij een fout blijven de laatste
-  cijfers staan en volgt een nieuwe poging na een minuut.
+- **post** — de vijf nieuwste mails, met in de titel hoeveel er ongelezen zijn
+  en hoeveel er in 24 uur kwam: elke vijf minuten via `lb --summary` (één
+  IMAP-sessie). Een kind dat hangt krijgt vijfenveertig seconden en wordt dan
+  gemeld; bij een fout blijven de laatste cijfers staan en volgt een nieuwe
+  poging na een minuut.
 - **machine** — load, gebruikt geheugen, schijf op `/home`, uptime.
 - **nieuwste post** — de vijf nieuwste mails: datum, afzender, onderwerp.
 - **wat er loopt** — de open punten onder een kop in een queue-bestand
@@ -43,14 +44,18 @@ beeld te kloppen. `r` dwingt alles meteen, de post inbegrepen.
   zegt `+N meer`; een regel die "merged" zegt is afgerond werk en telt niet mee.
 - **wacht op iemand** — de punten onder `## Waiting on other people`: werk dat
   niet aan jou is.
-- **mijn laatste mailbox-acties** — de laatste regels van letterbox' opruimlog
-  (`~/.local/share/letterbox/tidy.log`), zodat je ziet wat er uit de mailbox
-  ging zonder een logboek te lezen.
+- **schijf** — per bestandssysteem een balk met hoeveel er gebruikt is; `/home`
+  op dezelfde schijf als `/` wordt één keer genoemd.
 - **projecten** — per repository de branch, het aantal gewijzigde bestanden
   (`±n`), hoeveel commits er nog niet gepusht (`↑n`) of nog niet binnengehaald
   (`↓n`) zijn, en de laatste commit.
 
 ## Configuratie
+
+De indeling schaalt mee: wordt het venster smaller, dan valt eerst de machine
+weg, daarna de rechterkolom; wat niet past wordt weggelaten in plaats van in
+elkaar gedrukt. Bij het veranderen van de maat wordt het scherm schoongemaakt,
+en `r` tekent ook vanaf een leeg scherm.
 
 `~/.config/paneel/config.toml`, één regel per ding:
 

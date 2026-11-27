@@ -26,8 +26,8 @@ use ratatui::{Frame, Terminal};
 /// How often the screen is redrawn, and how often the drums are beaten.
 const TICK: Duration = Duration::from_millis(500);
 /// The post is the one thing worth a network round trip, and it is here for the
-/// overview: ten minutes is the pace.
-const MAIL_EVERY: Duration = Duration::from_secs(600);
+/// overview: five minutes is the pace.
+const MAIL_EVERY: Duration = Duration::from_secs(300);
 /// Everything else is local and cheap, so it is kept current: the repositories,
 /// the queue, the log and the machine every five seconds.
 const CHEAP_EVERY: Duration = Duration::from_secs(5);
@@ -159,7 +159,7 @@ struct App {
     repos: Vec<Repo>,
     todos: Vec<Task>,
     waiting: Vec<Task>,
-    log: Vec<String>,
+    disks: Vec<Disk>,
     system: System,
     todo_names: String,
 }
@@ -189,8 +189,15 @@ struct Task {
 struct System {
     load: String,
     memory: String,
-    disk: String,
     uptime: String,
+}
+
+/// One mounted filesystem as `df` reports it.
+struct Disk {
+    mount: String,
+    used: String,
+    size: String,
+    percent: u8,
 }
 
 impl App {
@@ -209,11 +216,10 @@ impl App {
             repos: Vec::new(),
             todos: Vec::new(),
             waiting: Vec::new(),
-            log: Vec::new(),
+            disks: Vec::new(),
             system: System {
                 load: "—".into(),
                 memory: "—".into(),
-                disk: "—".into(),
                 uptime: "—".into(),
             },
             todo_names: String::new(),
@@ -225,11 +231,22 @@ impl App {
         loop {
             terminal.draw(|frame| self.draw(frame))?;
             if event::poll(TICK)? {
+                if let Event::Resize(_, _) = event::read()? {
+                    terminal.clear()?;
+                    self.refresh(false);
+                    continue;
+                }
                 if let Event::Key(key) = event::read()? {
                     if key.kind == KeyEventKind::Press {
                         match key.code {
                             KeyCode::Char('q') | KeyCode::Esc => self.quit = true,
-                            KeyCode::Char('r') => self.refresh(true),
+                            KeyCode::Char('r') => {
+                                // A forced refresh repaints from a clean screen:
+                                // `r` is also what a person presses when the
+                                // terminal did something odd to the picture.
+                                terminal.clear()?;
+                                self.refresh(true)
+                            }
                             KeyCode::Down | KeyCode::Char('j') => self.scroll += 1,
                             KeyCode::Up | KeyCode::Char('k') => {
                                 self.scroll = self.scroll.saturating_sub(1)
@@ -269,7 +286,7 @@ impl App {
     fn refresh(&mut self, force_mail: bool) {
         self.repos = self.config.repos.iter().map(|path| look_at_repo(path)).collect();
         (self.todos, self.waiting) = read_tasks(&self.config.todos);
-        self.log = read_log();
+        self.disks = read_disks();
         self.todo_names = self
             .config
             .todos
@@ -308,6 +325,9 @@ impl App {
 
     fn draw(&mut self, frame: &mut Frame) {
         let area = frame.area();
+        let wide = area.width >= 100;
+        let medium = area.width >= 78;
+
         let rows = Layout::default()
             .direction(Direction::Vertical)
             .constraints([
@@ -317,36 +337,53 @@ impl App {
             ])
             .split(area);
 
+        // A panel that does not fit is not drawn squeezed: it is left out, so
+        // what is on screen is always readable.
         let top = Layout::default()
             .direction(Direction::Horizontal)
-            .constraints([
-                Constraint::Length(22),
-                Constraint::Length(24),
-                Constraint::Length(30),
-                Constraint::Min(24),
-            ])
+            .constraints(if wide {
+                vec![
+                    Constraint::Length(22),
+                    Constraint::Length(32),
+                    Constraint::Min(24),
+                ]
+            } else {
+                vec![Constraint::Length(22), Constraint::Min(20)]
+            })
             .split(rows[0]);
         self.draw_clock(frame, top[0]);
-        self.draw_mail(frame, top[1]);
-        self.draw_system(frame, top[2]);
-        self.draw_recent(frame, top[3]);
+        if wide {
+            self.draw_system(frame, top[1]);
+            self.draw_recent(frame, top[2]);
+        } else {
+            self.draw_recent(frame, top[1]);
+        }
 
-        let middle = Layout::default()
-            .direction(Direction::Horizontal)
-            .constraints([Constraint::Percentage(58), Constraint::Min(30)])
-            .split(rows[1]);
-        let left = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Min(10), Constraint::Length(7)])
-            .split(middle[0]);
-        let right = Layout::default()
-            .direction(Direction::Vertical)
-            .constraints([Constraint::Min(10), Constraint::Length(7)])
-            .split(middle[1]);
-        self.draw_tasks(frame, left[0]);
-        self.draw_waiting(frame, left[1]);
-        self.draw_repos(frame, right[0]);
-        self.draw_log(frame, right[1]);
+        if medium {
+            let middle = Layout::default()
+                .direction(Direction::Horizontal)
+                .constraints([Constraint::Percentage(58), Constraint::Min(30)])
+                .split(rows[1]);
+            let left = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Min(10), Constraint::Length(7)])
+                .split(middle[0]);
+            let right = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Min(10), Constraint::Length(7)])
+                .split(middle[1]);
+            self.draw_tasks(frame, left[0]);
+            self.draw_waiting(frame, left[1]);
+            self.draw_repos(frame, right[0]);
+            self.draw_disks(frame, right[1]);
+        } else {
+            let rows = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([Constraint::Min(8), Constraint::Length(7)])
+                .split(rows[1]);
+            self.draw_tasks(frame, rows[0]);
+            self.draw_waiting(frame, rows[1]);
+        }
 
         self.draw_status(frame, rows[2]);
     }
@@ -369,43 +406,6 @@ impl App {
         );
     }
 
-    fn draw_mail(&self, frame: &mut Frame, area: Rect) {
-        let mut lines = Vec::new();
-        match (self.mail.unread, self.mail.fresh) {
-            (Some(unread), Some(fresh)) => {
-                let style = if unread > 0 {
-                    Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)
-                } else {
-                    Style::default().fg(Color::Green)
-                };
-                lines.push(Line::from(vec![
-                    Span::styled(format!("{unread:>3}"), style),
-                    Span::raw(" ongelezen"),
-                ]));
-                lines.push(Line::from(vec![
-                    Span::styled(format!("{fresh:>3}"), Style::default().fg(Color::Cyan)),
-                    Span::raw(" in 24 uur"),
-                ]));
-            }
-            _ => lines.push(Line::from(Span::styled(
-                "post wordt gehaald…",
-                Style::default().fg(Color::DarkGray),
-            ))),
-        }
-        if let Some(problem) = &self.mail.problem {
-            lines.push(Line::from(Span::styled(
-                shorten(problem, 30),
-                Style::default().fg(Color::Red),
-            )));
-        }
-        frame.render_widget(
-            Paragraph::new(lines)
-                .block(Block::bordered().title(" post "))
-                .wrap(Wrap { trim: true }),
-            area,
-        );
-    }
-
     fn draw_system(&self, frame: &mut Frame, area: Rect) {
         let lines = vec![
             Line::from(vec![
@@ -415,10 +415,6 @@ impl App {
             Line::from(vec![
                 Span::styled("geheugen ", Style::default().fg(Color::DarkGray)),
                 Span::raw(self.system.memory.clone()),
-            ]),
-            Line::from(vec![
-                Span::styled("schijf ", Style::default().fg(Color::DarkGray)),
-                Span::raw(self.system.disk.clone()),
             ]),
         ];
         frame.render_widget(
@@ -444,8 +440,12 @@ impl App {
                 .map(|line| Line::from(Span::raw(shorten(line, area.width.saturating_sub(3) as usize))))
                 .collect()
         };
+        let title = match (self.mail.unread, self.mail.fresh) {
+            (Some(unread), Some(fresh)) => format!(" post · {unread} ongelezen · {fresh} in 24 uur "),
+            _ => " post ".to_string(),
+        };
         frame.render_widget(
-            Paragraph::new(lines).block(Block::bordered().title(" nieuwste post ")),
+            Paragraph::new(lines).block(Block::bordered().title(title)),
             area,
         );
     }
@@ -525,26 +525,46 @@ impl App {
         );
     }
 
-    fn draw_log(&self, frame: &mut Frame, area: Rect) {
-        let lines: Vec<Line> = if self.log.is_empty() {
-            vec![Line::from(Span::styled(
-                "nog niets gedaan",
+    fn draw_disks(&self, frame: &mut Frame, area: Rect) {
+        let mut lines: Vec<Line> = Vec::new();
+        for disk in &self.disks {
+            let width = (area.width.saturating_sub(14) as usize).min(18).max(6);
+            let filled = (disk.percent as usize * width) / 100;
+            let colour = if disk.percent >= 90 {
+                Color::Red
+            } else if disk.percent >= 75 {
+                Color::Yellow
+            } else {
+                Color::Green
+            };
+            lines.push(Line::from(vec![
+                Span::styled(
+                    format!("{:<6}", shorten(&disk.mount, 6)),
+                    Style::default().add_modifier(Modifier::BOLD),
+                ),
+                Span::styled("█".repeat(filled), Style::default().fg(colour)),
+                Span::styled(
+                    "░".repeat(width.saturating_sub(filled)),
+                    Style::default().fg(Color::DarkGray),
+                ),
+                Span::styled(
+                    format!(" {:>3}%", disk.percent),
+                    Style::default().fg(colour),
+                ),
+            ]));
+            lines.push(Line::from(Span::styled(
+                format!("       {} van {}", disk.used, disk.size),
                 Style::default().fg(Color::DarkGray),
-            ))]
-        } else {
-            self.log
-                .iter()
-                .take(area.height.saturating_sub(2) as usize)
-                .map(|line| {
-                    Line::from(Span::styled(
-                        shorten(line, area.width.saturating_sub(3) as usize),
-                        Style::default().fg(Color::DarkGray),
-                    ))
-                })
-                .collect()
-        };
+            )));
+        }
+        if lines.is_empty() {
+            lines.push(Line::from(Span::styled(
+                "…",
+                Style::default().fg(Color::DarkGray),
+            )));
+        }
         frame.render_widget(
-            Paragraph::new(lines).block(Block::bordered().title(" mijn laatste mailbox-acties ")),
+            Paragraph::new(lines).block(Block::bordered().title(" schijf ")),
             area,
         );
     }
@@ -807,40 +827,36 @@ fn look_at_repo(path: &Path) -> Repo {
     }
 }
 
-/// The last few things done to the mailbox, as letterbox writes them down:
-/// `<epoch>\t<folder>\t<action>\t<query>\t<uids>`.
-fn read_log() -> Vec<String> {
-    let path = home().join(".local/share/letterbox/tidy.log");
-    let Ok(text) = std::fs::read_to_string(path) else {
+/// The filesystems the operator cares about, as `df` reports them: a mount,
+/// what it holds and how full it is.
+fn read_disks() -> Vec<Disk> {
+    let out = Command::new("df")
+        .args(["-h", "--output=target,used,size,pcent", "/", "/home"])
+        .output();
+    let Ok(out) = out else {
         return Vec::new();
     };
-    let mut lines: Vec<String> = text
-        .lines()
-        .rev()
-        .take(5)
-        .filter_map(|line| {
-            let mut parts = line.split('\t');
-            let stamp = parts.next()?;
-            let folder = parts.next()?;
-            let what = parts.next()?;
-            let count = parts.nth(1).map(|uids| uids.split(',').filter(|u| !u.is_empty()).count())?;
-            let when = chrono_lite(stamp.parse().ok()?);
-            Some(format!("{when}  {what}  {count} in {folder}"))
-        })
-        .collect();
-    lines.reverse();
-    lines
-}
-
-/// A unix timestamp as `27-11 08:48`, without a date library.
-fn chrono_lite(seconds: u64) -> String {
-    let out = Command::new("date")
-        .args(["-d", &format!("@{seconds}"), "+%d-%m %H:%M"])
-        .output()
-        .ok()
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
-        .unwrap_or_default();
-    out
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut disks: Vec<Disk> = Vec::new();
+    for line in text.lines().skip(1) {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 4 {
+            continue;
+        }
+        let percent = fields[3].trim_end_matches('%').parse::<u8>().unwrap_or(0);
+        let mount = fields[0].to_string();
+        // `/home` on the same filesystem as `/` is the same disk: say it once.
+        if disks.iter().any(|disk| disk.used == fields[1] && disk.size == fields[2]) {
+            continue;
+        }
+        disks.push(Disk {
+            mount,
+            used: fields[1].to_string(),
+            size: fields[2].to_string(),
+            percent,
+        });
+    }
+    disks
 }
 
 fn read_system() -> System {
@@ -877,18 +893,6 @@ fn read_system() -> System {
         })
         .unwrap_or_else(|| "—".into());
 
-    let disk = Command::new("df")
-        .args(["-h", "--output=used,size,pcent", "/home"])
-        .output()
-        .ok()
-        .and_then(|out| {
-            String::from_utf8_lossy(&out.stdout)
-                .lines()
-                .nth(1)
-                .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
-        })
-        .unwrap_or_else(|| "—".into());
-
     let uptime = std::fs::read_to_string("/proc/uptime")
         .ok()
         .and_then(|text| text.split_whitespace().next()?.parse::<f64>().ok())
@@ -906,7 +910,6 @@ fn read_system() -> System {
     System {
         load,
         memory,
-        disk,
         uptime,
     }
 }
