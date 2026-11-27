@@ -310,11 +310,11 @@ impl App {
             .split(rows[1]);
         let left = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Length(13), Constraint::Min(6)])
+            .constraints([Constraint::Min(10), Constraint::Length(7)])
             .split(middle[0]);
         let right = Layout::default()
             .direction(Direction::Vertical)
-            .constraints([Constraint::Min(8), Constraint::Length(9)])
+            .constraints([Constraint::Min(10), Constraint::Length(7)])
             .split(middle[1]);
         self.draw_tasks(frame, left[0]);
         self.draw_waiting(frame, left[1]);
@@ -701,6 +701,11 @@ fn read_tasks(sources: &[TodoSource]) -> (Vec<Task>, Vec<Task>) {
                 continue;
             }
             let text = strip_markdown(&line[2..]);
+            // A queue keeps its history; a dashboard does not. What says
+            // "merged" is done, whatever heading it still sits under.
+            if text.to_ascii_lowercase().contains("merged") {
+                continue;
+            }
             tasks.push(Task {
                 text: shorten(&text, 300),
             });
@@ -774,7 +779,7 @@ fn read_log() -> Vec<String> {
     let mut lines: Vec<String> = text
         .lines()
         .rev()
-        .take(6)
+        .take(5)
         .filter_map(|line| {
             let mut parts = line.split('\t');
             let stamp = parts.next()?;
