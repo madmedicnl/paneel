@@ -150,7 +150,7 @@ pub fn human_elapsed(secs: u64) -> String {
     } else if secs < 86_400 {
         format!("{}u {:02}m", secs / 3600, (secs % 3600) / 60)
     } else {
-        format!("{}d {}", secs / 86_400, (secs % 86_400) / 3600)
+        format!("{}d {}u", secs / 86_400, (secs % 86_400) / 3600)
     }
 }
 
@@ -198,6 +198,6 @@ mod tests {
         assert_eq!(human_elapsed(42), "42 s");
         assert_eq!(human_elapsed(600), "10 min");
         assert_eq!(human_elapsed(3600 + 14 * 60), "1u 14m");
-        assert_eq!(human_elapsed(86_400 * 2 + 3600 * 4), "2d 4");
+        assert_eq!(human_elapsed(86_400 * 2 + 3600 * 4), "2d 4u");
     }
 }
