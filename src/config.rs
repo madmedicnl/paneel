@@ -27,6 +27,7 @@ pub struct Config {
     pub theme: String,
     pub mail: bool,
     pub editor: String,
+    pub kanban_note: String,
     pub hide_done: bool,
     pub hide_done_kanban: bool,
     pub columns: Vec<Column>,
@@ -61,6 +62,7 @@ impl Default for Config {
             theme: "terminal".to_string(),
             mail: true,
             editor,
+            kanban_note: "kanban.md".to_string(),
             hide_done: false,
             hide_done_kanban: true,
             columns: default_columns(),
@@ -119,6 +121,7 @@ impl Config {
                 "theme" => self.theme = value.to_string(),
                 "notes" => self.notes = util::expand(value),
                 "editor" => self.editor = value.to_string(),
+                "kanban_note" => self.kanban_note = value.to_string(),
                 "mail" => self.mail = truthy(value),
                 "hide_done" => self.hide_done = truthy(value),
                 "hide_done_kanban" => self.hide_done_kanban = truthy(value),
@@ -167,6 +170,20 @@ impl Config {
         }
         if self.columns.len() < 2 {
             self.columns = default_columns();
+        }
+    }
+
+    /// Where a card made on the board is written: a name is a file in the
+    /// notes folder, a path is a path.
+    pub fn kanban_path(&self) -> PathBuf {
+        let value = self.kanban_note.trim();
+        if value.starts_with('~')
+            || value.contains('/')
+            || std::path::Path::new(value).is_absolute()
+        {
+            util::expand(value)
+        } else {
+            self.notes.join(value)
         }
     }
 

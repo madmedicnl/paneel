@@ -32,6 +32,9 @@ paneel je terminal (zie **Thema's**).
   het eind van de regel (`#kb/doing`), dus het bord werkt in elke editor.
   `H`/`L` verplaatst een kaart en schrijft die ene regel terug. Een afgevinkte
   taak zonder tag staat in de laatste kolom; een open taak in de eerste.
+  `a` maakt een kaart in de kolom waar je staat; hij komt in `kanban.md` in je
+  notitiemap (of in het bestand dat `kanban_note` noemt). Een taak in een
+  gewone notitie wordt ook een kaart zodra er een `#kb/…`-tag achter staat.
 - **Datums** — `[due:: 2026-12-01]` (Dataview) en `📅 2026-12-01` (Obsidian
   Tasks) worden allebei gelezen; verlopen is rood, bijna is geel, klaar is
   groen. `Space` zet er bij het afvinken een completion-datum bij in dezelfde
@@ -75,6 +78,7 @@ paneel je terminal (zie **Thema's**).
 
 | Toets | Wat |
 |---|---|
+| `a` | een nieuwe kaart in de huidige kolom |
 | `h` / `l` | vorige / volgende kolom |
 | `j` / `k` | vorige / volgende kaart |
 | `H` / `L` | de kaart naar de vorige / volgende kolom |
@@ -102,6 +106,7 @@ aangemaakt zodra je de eerste notitie maakt.
 theme = terminal                  # volgt je terminal; of `paneel --themes`
 notes = ~/Documenten/notities
 editor = nano                     # de standaard; `micro` kan ook
+kanban_note = kanban.md           # waar `a` op het bord zijn kaarten schrijft
 
 # een repository (pad ten opzichte van je home)
 repo = sdrcrow

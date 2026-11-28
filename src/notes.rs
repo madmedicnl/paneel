@@ -396,6 +396,34 @@ fn sanitize(title: &str) -> String {
     }
 }
 
+/// A card made on the board: one task line in the note the board writes to,
+/// tagged with the column it was made in.
+pub fn create_card(file: &Path, text: &str, column: &str) -> io::Result<()> {
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "een kaart heeft tekst nodig",
+        ));
+    }
+    if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut content = std::fs::read_to_string(file).unwrap_or_default();
+    let eol = if content.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    if content.trim().is_empty() {
+        content = format!("# Kanban{eol}{eol}");
+    } else if !content.ends_with('\n') {
+        content.push_str(eol);
+    }
+    content.push_str(&format!("- [ ] {text} #kb/{column}{eol}"));
+    write_atomic(file, &content)
+}
+
 /// Today's note in `journal/YYYY-MM-DD.md`, made from `templates/daily.md`
 /// when it is there.
 pub fn daily(root: &Path) -> io::Result<PathBuf> {
@@ -491,6 +519,21 @@ mod tests {
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text.contains("- [ ] twee"));
         assert!(!text.contains('✅'));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_card_is_one_tagged_task_line() {
+        let dir = std::env::temp_dir().join(format!("paneel-card-{}", std::process::id()));
+        let file = dir.join("kanban.md");
+        create_card(&file, "  de was   doen ", "doing").unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("# Kanban"));
+        assert!(text.contains("- [ ] de was doen #kb/doing"));
+        create_card(&file, "tweede", "todo").unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text.matches("- [ ]").count(), 2);
+        assert!(create_card(&file, "   ", "todo").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

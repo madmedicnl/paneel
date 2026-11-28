@@ -46,6 +46,7 @@ pub enum Focus {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum InputKind {
     NewNote,
+    NewCard,
     Search,
 }
 
@@ -796,6 +797,12 @@ impl App {
                     self.refresh_notes();
                 }
             }
+            KeyCode::Char('a') => {
+                self.input = Some(Input {
+                    kind: InputKind::NewCard,
+                    buffer: String::new(),
+                });
+            }
             KeyCode::Char('o') => {
                 self.hide_done_kanban = !self.hide_done_kanban;
                 self.status = if self.hide_done_kanban {
@@ -850,6 +857,7 @@ impl App {
                 self.input = None;
                 match kind {
                     InputKind::NewNote => self.create_note(&value),
+                    InputKind::NewCard => self.create_card(&value),
                     InputKind::Search => {
                         self.search = value;
                         self.note_sel = 0;
@@ -887,6 +895,27 @@ impl App {
                 );
             }
             Err(err) => self.status = format!("kon de notitie niet maken: {err}"),
+        }
+    }
+
+    fn create_card(&mut self, text: &str) {
+        let Some(column) = self.cfg.columns.get(self.kanban_col).cloned() else {
+            return;
+        };
+        let wanted = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        match notes::create_card(&self.cfg.kanban_path(), &wanted, &column.id) {
+            Ok(()) => {
+                self.refresh_notes();
+                let row = self
+                    .kanban_cards(self.kanban_col)
+                    .iter()
+                    .position(|task| task.text == wanted);
+                if let Some(row) = row {
+                    self.kanban_row = row;
+                }
+                self.status = format!("kaart toegevoegd aan {}", column.title);
+            }
+            Err(err) => self.status = format!("kon de kaart niet maken: {err}"),
         }
     }
 

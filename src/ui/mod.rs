@@ -155,6 +155,7 @@ fn keybar(f: &mut Frame, app: &App, area: Rect) {
         ],
         Mode::Kanban => &[
             ("Esc/?", "toetsen"),
+            ("a", "nieuw"),
             ("h/l", "kolom"),
             ("H/L", "verplaats"),
             ("o", "klaar"),
@@ -218,6 +219,7 @@ fn help(f: &mut Frame, app: &App) {
         help_line(t, "PgUp / PgDn", "door het voorbeeld"),
         Line::default(),
         help_section(t, "kanban"),
+        help_line(t, "a", "nieuwe kaart in deze kolom"),
         help_line(t, "h / l", "kolom"),
         help_line(t, "j / k", "kaart"),
         help_line(t, "H / L", "kaart verplaatsen"),
@@ -269,6 +271,7 @@ fn help_line(theme: &Theme, key: &str, text: &str) -> Line<'static> {
 fn input_box(f: &mut Frame, app: &App, input: &Input) {
     let (title, hint) = match input.kind {
         InputKind::NewNote => ("nieuwe notitie", "Enter maakt hem · Esc annuleert"),
+        InputKind::NewCard => ("nieuwe kaart", "Enter voegt toe · Esc annuleert"),
         InputKind::Search => ("zoeken", "Enter zoekt · Esc wist"),
     };
     let area = centered(f.area(), 62, 5);
