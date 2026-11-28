@@ -270,23 +270,8 @@ impl App {
     // Refreshing
 
     pub fn refresh(&mut self, force_mail: bool) {
-        let selected_path = self.selected_entry().map(|entry| entry.path.clone());
-        let scroll = self.preview_scroll;
-
         self.data = data::cheap(&self.cfg);
-        self.tree = notes::scan(&self.cfg.notes, &self.collapsed, &self.search);
-
-        if let Some(path) = selected_path {
-            if let Some(index) = self
-                .tree
-                .entries
-                .iter()
-                .position(|entry| entry.path == path)
-            {
-                self.note_sel = index;
-            }
-        }
-        self.clamp(Some(scroll));
+        self.refresh_notes();
         self.last_cheap = Instant::now();
 
         let wait = if self.mail.problem.is_some() {
@@ -298,6 +283,25 @@ impl App {
         if self.cfg.mail && !self.offline && (due || force_mail) && !self.mail_busy {
             self.ask_for_mail();
         }
+    }
+
+    /// Only the notes moved: re-read them and keep the selection, without
+    /// asking git, df or the mail server again.
+    pub fn refresh_notes(&mut self) {
+        let selected_path = self.selected_entry().map(|entry| entry.path.clone());
+        let scroll = self.preview_scroll;
+        self.tree = notes::scan(&self.cfg.notes, &self.collapsed, &self.search);
+        if let Some(path) = selected_path {
+            if let Some(index) = self
+                .tree
+                .entries
+                .iter()
+                .position(|entry| entry.path == path)
+            {
+                self.note_sel = index;
+            }
+        }
+        self.clamp(Some(scroll));
     }
 
     fn ask_for_mail(&mut self) {
@@ -674,7 +678,7 @@ impl App {
                         if !self.collapsed.remove(&path) {
                             self.collapsed.insert(path);
                         }
-                        self.refresh(false);
+                        self.refresh_notes();
                     } else {
                         self.focus = Focus::Preview;
                         self.preview_scroll = 0;
@@ -707,7 +711,7 @@ impl App {
                 } else {
                     "taak weer open".to_string()
                 };
-                self.refresh(false);
+                self.refresh_notes();
             }
             Err(err) => self.status = format!("kon de taak niet bijwerken: {err}"),
         }
@@ -729,7 +733,7 @@ impl App {
     fn daily_note(&mut self) {
         match notes::daily(&self.cfg.notes) {
             Ok(path) => {
-                self.refresh(false);
+                self.refresh_notes();
                 self.select_path(&path);
                 self.mode = Mode::Notes;
                 self.focus = Focus::Preview;
@@ -779,7 +783,7 @@ impl App {
                 if let Some(task) = self.selected_card().cloned() {
                     let done = !task.done;
                     let _ = notes::toggle(&task.path, task.line, done);
-                    self.refresh(false);
+                    self.refresh_notes();
                 }
             }
             KeyCode::Char('o') => {
@@ -810,7 +814,7 @@ impl App {
             Ok(()) => {
                 self.kanban_col = target;
                 self.kanban_row = 0;
-                self.refresh(false);
+                self.refresh_notes();
                 self.status = format!("kaart naar {}", self.cfg.column_title(&column));
             }
             Err(err) => self.status = format!("kon de kaart niet verplaatsen: {err}"),
@@ -827,7 +831,7 @@ impl App {
                 self.input = None;
                 if search {
                     self.search.clear();
-                    self.refresh(false);
+                    self.refresh_notes();
                 }
             }
             KeyCode::Enter => {
@@ -839,7 +843,7 @@ impl App {
                     InputKind::Search => {
                         self.search = value;
                         self.note_sel = 0;
-                        self.refresh(false);
+                        self.refresh_notes();
                         self.status = if self.search.is_empty() {
                             "zoekopdracht gewist".to_string()
                         } else {
@@ -862,7 +866,7 @@ impl App {
         match notes::create_note(&self.cfg.notes, title) {
             Ok(path) => {
                 self.search.clear();
-                self.refresh(false);
+                self.refresh_notes();
                 self.select_path(&path);
                 self.mode = Mode::Notes;
                 self.focus = Focus::Preview;
