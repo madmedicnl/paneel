@@ -19,10 +19,11 @@ paneel je terminal (zie **Thema's**).
 
 ## Wat het laat zien
 
-- **Dashboard** — de klok, de post (ongelezen en de nieuwste vijf), load,
-  geheugen, schijf, de open punten uit een queue-bestand, de punten waar je op
-  iemand wacht, en per repository de branch, het vuile werk en hoeveel commits
-  er nog niet gepusht of binnengehaald zijn.
+- **Dashboard** — de klok lokaal én UTC in dezelfde grote cijfers, de post
+  (ongelezen en de nieuwste vijf), de machine (load, geheugen, uptime en de
+  schijf), de open punten uit een queue-bestand, de punten waar je op iemand
+  wacht, en per repository de branch, het vuile werk en hoeveel commits er nog
+  niet gepusht of binnengehaald zijn.
 - **Notities** — de map als boom, een markdown-voorbeeld ernaast, en alle
   `- [ ]`-taken uit alle notities in één lijst. Een taak afvinken schrijft
   alleen die regel terug; een notitie die buiten paneel veranderde wordt nooit

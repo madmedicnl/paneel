@@ -12,37 +12,33 @@ use crate::ui::{big_clock, columns, fill_row, message, panel, rows};
 use crate::util;
 
 pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
-    let tall = area.height >= 25;
+    let tall = area.height >= 23;
     let rows = if tall {
         rows(
             area,
             &[
                 Constraint::Length(9),
-                Constraint::Min(9),
+                Constraint::Min(6),
                 Constraint::Length(7),
             ],
         )
     } else {
-        rows(area, &[Constraint::Length(9), Constraint::Min(8)])
+        rows(area, &[Constraint::Length(9), Constraint::Min(7)])
     };
 
+    // The clock is the one thing read from a metre away, so it gets the room
+    // the machine used to take at the top; the machine moved to the bottom
+    // right, where the disk panel was.
     let top_parts: Vec<Constraint> = if area.width >= 100 {
-        vec![
-            Constraint::Length(24),
-            Constraint::Min(36),
-            Constraint::Length(28),
-        ]
+        vec![Constraint::Length(52), Constraint::Min(36)]
     } else if area.width >= 76 {
-        vec![Constraint::Length(24), Constraint::Min(34)]
+        vec![Constraint::Length(46), Constraint::Min(30)]
     } else {
-        vec![Constraint::Length(22), Constraint::Min(24)]
+        vec![Constraint::Length(34), Constraint::Min(24)]
     };
     let top = columns(rows[0], &top_parts);
     today(f, app, top[0]);
     post(f, app, top[1]);
-    if top.len() > 2 {
-        machine(f, app, top[2]);
-    }
 
     let middle = columns(rows[1], &[Constraint::Percentage(58), Constraint::Min(28)]);
     queue(f, app, middle[0]);
@@ -51,28 +47,53 @@ pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     if tall {
         let bottom = columns(rows[2], &[Constraint::Percentage(58), Constraint::Min(28)]);
         waiting(f, app, bottom[0]);
-        disks(f, app, bottom[1]);
+        machine(f, app, bottom[1]);
     }
 }
 
 fn today(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let inner = panel(f, area, "vandaag", false, &app.theme);
-    let mut lines = big_clock(&app.clock);
-    for line in &mut lines {
-        *line = line.clone().style(
-            Style::default()
-                .fg(app.theme.accent)
-                .add_modifier(Modifier::BOLD),
-        );
+    let local = big_clock(&app.clock);
+    let utc = big_clock(&app.utc_clock);
+    let accent = Style::default()
+        .fg(app.theme.accent)
+        .add_modifier(Modifier::BOLD);
+    let utc_style = Style::default()
+        .fg(app.theme.teal)
+        .add_modifier(Modifier::BOLD);
+    // Two clocks fit side by side from this width: 19 + 4 + 19 cells.
+    let wide = inner.width >= 43;
+
+    let mut lines = Vec::new();
+    for row in 0..5 {
+        let mut spans = vec![Span::styled(local[row].clone(), accent)];
+        if wide {
+            spans.push(Span::raw("    "));
+            spans.push(Span::styled(utc[row].clone(), utc_style));
+        }
+        lines.push(Line::from(spans));
     }
-    lines.push(Line::from(Span::styled(
-        app.date.clone(),
-        app.theme.muted(),
-    )));
-    lines.push(Line::from(Span::styled(
-        app.week.clone(),
-        app.theme.faint(),
-    )));
+    if wide {
+        lines.push(Line::from(vec![
+            Span::styled("lokaal", app.theme.faint()),
+            Span::raw(" ".repeat(17)),
+            Span::styled("UTC", app.theme.faint()),
+        ]));
+        lines.push(Line::from(vec![
+            Span::styled(app.date.clone(), app.theme.muted()),
+            Span::raw(" ".repeat(inner.width.saturating_sub(21) as usize)),
+            Span::styled(app.week.clone(), app.theme.faint()),
+        ]));
+    } else {
+        lines.push(Line::from(Span::styled(
+            app.date.clone(),
+            app.theme.muted(),
+        )));
+        lines.push(Line::from(Span::styled(
+            format!("{} · UTC {}", app.week, app.utc_clock),
+            app.theme.faint(),
+        )));
+    }
     f.render_widget(
         Paragraph::new(lines).style(Style::default().bg(app.theme.base)),
         inner,
@@ -138,10 +159,13 @@ fn machine(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         field(&app.theme, "load", &app.data.system.load),
         field(&app.theme, "geheugen", &app.data.system.memory),
     ];
-    if !app.data.disks.is_empty() {
+    if app.data.disks.is_empty() {
+        lines.push(Line::from(Span::styled("geen schijven", app.theme.faint())));
+    } else {
         lines.push(Line::default());
-        for disk in app.data.disks.iter().take(3) {
-            lines.push(disk_line(app, disk, inner.width as usize));
+        let room = (inner.height as usize).saturating_sub(3);
+        for disk in app.data.disks.iter().take(room) {
+            lines.push(machine_disk(app, disk, inner.width as usize));
         }
     }
     f.render_widget(
@@ -150,15 +174,10 @@ fn machine(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     );
 }
 
-fn field(theme: &crate::theme::Theme, label: &str, value: &str) -> Line<'static> {
-    Line::from(vec![
-        Span::styled(format!("{label:<9}"), theme.faint()),
-        Span::styled(value.to_string(), theme.text_style()),
-    ])
-}
-
-fn disk_line(app: &App, disk: &Disk, width: usize) -> Line<'static> {
-    let bar_width = width.saturating_sub(15).clamp(5, 16);
+fn machine_disk(app: &App, disk: &Disk, width: usize) -> Line<'static> {
+    let details = width >= 38;
+    let reserved = 6 + 5 + if details { 14 } else { 0 };
+    let bar_width = width.saturating_sub(reserved).clamp(4, 18);
     let filled = (disk.percent as usize * bar_width) / 100;
     let colour = if disk.percent >= 90 {
         app.theme.red
@@ -167,9 +186,9 @@ fn disk_line(app: &App, disk: &Disk, width: usize) -> Line<'static> {
     } else {
         app.theme.green
     };
-    Line::from(vec![
+    let mut spans = vec![
         Span::styled(
-            format!("{:<5}", util::shorten(&disk.mount, 5)),
+            format!("{:<6}", util::shorten(&disk.mount, 6)),
             app.theme.muted(),
         ),
         Span::styled("█".repeat(filled), Style::default().fg(colour)),
@@ -181,6 +200,20 @@ fn disk_line(app: &App, disk: &Disk, width: usize) -> Line<'static> {
             format!(" {:>3}%", disk.percent),
             Style::default().fg(colour),
         ),
+    ];
+    if details {
+        spans.push(Span::styled(
+            format!("  {} / {}", disk.used, disk.size),
+            app.theme.faint(),
+        ));
+    }
+    Line::from(spans)
+}
+
+fn field(theme: &crate::theme::Theme, label: &str, value: &str) -> Line<'static> {
+    Line::from(vec![
+        Span::styled(format!("{label:<9}"), theme.faint()),
+        Span::styled(value.to_string(), theme.text_style()),
     ])
 }
 
@@ -351,26 +384,6 @@ fn waiting(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
             ])
         })
         .collect();
-    f.render_widget(
-        Paragraph::new(lines).style(Style::default().bg(app.theme.base)),
-        inner,
-    );
-}
-
-fn disks(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
-    let inner = panel(f, area, "schijf", false, &app.theme);
-    if app.data.disks.is_empty() {
-        message(f, inner, app, "geen schijven", app.theme.faint());
-        return;
-    }
-    let mut lines = Vec::new();
-    for disk in &app.data.disks {
-        lines.push(disk_line(app, disk, inner.width as usize));
-        lines.push(Line::from(Span::styled(
-            format!("      {} van {}", disk.used, disk.size),
-            app.theme.faint(),
-        )));
-    }
     f.render_widget(
         Paragraph::new(lines).style(Style::default().bg(app.theme.base)),
         inner,

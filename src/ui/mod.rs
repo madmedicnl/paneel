@@ -330,7 +330,7 @@ fn centered(area: Rect, width: u16, height: u16) -> Rect {
 
 /// The clock in five block rows. A dashboard is looked at from a metre away,
 /// and a 3×5 clock is the one thing that reads at that distance.
-pub fn big_clock(text: &str) -> Vec<Line<'static>> {
+pub fn big_clock(text: &str) -> Vec<String> {
     let glyphs: Vec<&[&str; 5]> = text
         .chars()
         .map(|ch| match ch {
@@ -357,7 +357,7 @@ pub fn big_clock(text: &str) -> Vec<Line<'static>> {
                 }
                 line.push_str(glyph[row]);
             }
-            Line::from(line)
+            line
         })
         .collect()
 }

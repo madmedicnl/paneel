@@ -85,6 +85,7 @@ pub struct App {
     pub quit: bool,
     pub mail_age: Option<Duration>,
     pub clock: String,
+    pub utc_clock: String,
     pub date: String,
     pub week: String,
 
@@ -235,6 +236,7 @@ impl App {
             quit: false,
             mail_age: None,
             clock: String::new(),
+            utc_clock: String::new(),
             date: String::new(),
             week: String::new(),
             mail_rx,
@@ -256,6 +258,7 @@ impl App {
     pub fn clock_now(&mut self) {
         let now = Local::now();
         self.clock = now.format("%H:%M").to_string();
+        self.utc_clock = chrono::Utc::now().format("%H:%M").to_string();
         let days = ["ma", "di", "wo", "do", "vr", "za", "zo"];
         let months = [
             "jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec",
