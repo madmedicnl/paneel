@@ -411,7 +411,22 @@ pub fn delete_task(path: &Path, line: usize) -> io::Result<()> {
             "deze regel is geen taak meer",
         ));
     }
-    lines.remove(line);
+    // A task carries its indented children: deleting the parent must not leave
+    // orphan subtasks behind.
+    let indent = body.len() - body.trim_start().len();
+    let mut end = line + 1;
+    while end < lines.len() {
+        let (next, _) = split_ending(&lines[end]);
+        if next.trim().is_empty() {
+            break;
+        }
+        let next_indent = next.len() - next.trim_start().len();
+        if next_indent <= indent {
+            break;
+        }
+        end += 1;
+    }
+    lines.drain(line..end);
     write_atomic(path, &lines.concat())
 }
 
@@ -587,6 +602,22 @@ mod tests {
         assert!(!text.contains("- [ ] een"));
         assert!(text.contains("- [ ] twee"));
         assert!(delete_task(&file, 1).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn deleting_a_parent_takes_its_subtasks_with_it() {
+        let dir = std::env::temp_dir().join(format!("paneel-del-tree-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("n.md");
+        std::fs::write(
+            &file,
+            "- [ ] ouder\n  - [ ] kind\n    - [ ] kleinkind\n- [ ] zus\n",
+        )
+        .unwrap();
+        delete_task(&file, 0).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text, "- [ ] zus\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
