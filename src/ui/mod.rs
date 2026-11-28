@@ -68,6 +68,9 @@ pub fn draw(f: &mut Frame, app: &App) {
     if let Some(index) = app.settings {
         settings_box(f, app, index);
     }
+    if let Some(question) = app.pending_question() {
+        confirm_box(f, app, &question);
+    }
 }
 
 /// A rounded panel. Returns the area inside the border.
@@ -149,6 +152,7 @@ fn keybar(f: &mut Frame, app: &App, area: Rect) {
             ("Tab", "paneel"),
             ("Space", "taak"),
             ("e", "bewerk"),
+            ("d", "weg"),
             ("c", "nieuw"),
             ("/", "zoek"),
             ("H", "klaar"),
@@ -160,6 +164,7 @@ fn keybar(f: &mut Frame, app: &App, area: Rect) {
             ("H/L", "verplaats"),
             ("o", "klaar"),
             ("e", "bewerk"),
+            ("d", "weg"),
         ],
     };
     for (key, label) in keys {
@@ -212,6 +217,7 @@ fn help(f: &mut Frame, app: &App) {
         help_line(t, "Enter", "map open/dicht, notitie lezen"),
         help_line(t, "Space", "taak afvinken (takenpaneel)"),
         help_line(t, "e", "notitie in de editor (nano)"),
+        help_line(t, "d", "notitie, map of taak verwijderen"),
         help_line(t, "c", "nieuwe notitie"),
         help_line(t, "T", "dagelijkse notitie"),
         help_line(t, "/", "zoeken op naam"),
@@ -226,6 +232,7 @@ fn help(f: &mut Frame, app: &App) {
         help_line(t, "Space", "kaart afvinken"),
         help_line(t, "o", "klare kaarten verbergen"),
         help_line(t, "e", "notitie bewerken"),
+        help_line(t, "d", "kaart verwijderen"),
         Line::default(),
         help_section(t, "dashboard"),
         help_line(t, "j / k", "door de agents"),
@@ -288,6 +295,28 @@ fn input_box(f: &mut Frame, app: &App, input: &Input) {
     f.render_widget(
         Paragraph::new(lines)
             .style(Style::default().bg(app.theme.base))
+            .wrap(Wrap { trim: false }),
+        inner,
+    );
+}
+
+fn confirm_box(f: &mut Frame, app: &App, question: &str) {
+    let area = centered(f.area(), 64, 5);
+    f.render_widget(Clear, area);
+    let inner = panel(f, area, "verwijderen", true, &app.theme);
+    let lines = vec![
+        Line::from(Span::styled(
+            format!(" {question}?"),
+            Style::default().fg(app.theme.red),
+        )),
+        Line::from(Span::styled(
+            " Enter of y = ja · Esc of n = nee",
+            app.theme.faint(),
+        )),
+    ];
+    f.render_widget(
+        Paragraph::new(lines)
+            .style(Style::default().bg(app.theme.mantle))
             .wrap(Wrap { trim: false }),
         inner,
     );

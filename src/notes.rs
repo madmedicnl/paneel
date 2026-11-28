@@ -396,6 +396,45 @@ fn sanitize(title: &str) -> String {
     }
 }
 
+/// Delete one task line (a kanban card, or a task in the list) and keep the
+/// rest of the note exactly as it was, including its line endings.
+pub fn delete_task(path: &Path, line: usize) -> io::Result<()> {
+    let text = std::fs::read_to_string(path)?;
+    let mut lines = split_lines(&text);
+    let target = lines
+        .get(line)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "regel bestaat niet meer"))?;
+    let (body, _) = split_ending(target);
+    if parse_task(path, line, body).is_none() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "deze regel is geen taak meer",
+        ));
+    }
+    lines.remove(line);
+    write_atomic(path, &lines.concat())
+}
+
+/// Move a note or folder out of the way instead of deleting it: it lands in
+/// `.paneel-trash` in the notes folder, which the tree skips.
+pub fn trash(root: &Path, path: &Path) -> io::Result<PathBuf> {
+    let trash = root.join(".paneel-trash");
+    std::fs::create_dir_all(&trash)?;
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| "zonder naam".to_string());
+    let stamp = Local::now().format("%Y%m%d-%H%M%S");
+    let mut target = trash.join(format!("{stamp}-{name}"));
+    let mut n = 2;
+    while target.exists() {
+        target = trash.join(format!("{stamp}-{n}-{name}"));
+        n += 1;
+    }
+    std::fs::rename(path, &target)?;
+    Ok(target)
+}
+
 /// A card made on the board: one task line in the note the board writes to,
 /// tagged with the column it was made in.
 pub fn create_card(file: &Path, text: &str, column: &str) -> io::Result<()> {
@@ -534,6 +573,33 @@ mod tests {
         let text = std::fs::read_to_string(&file).unwrap();
         assert_eq!(text.matches("- [ ]").count(), 2);
         assert!(create_card(&file, "   ", "todo").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn deleting_a_task_removes_only_that_line() {
+        let dir = std::env::temp_dir().join(format!("paneel-del-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("n.md");
+        std::fs::write(&file, "# titel\n\n- [ ] een\n- [ ] twee\n").unwrap();
+        delete_task(&file, 2).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(!text.contains("- [ ] een"));
+        assert!(text.contains("- [ ] twee"));
+        assert!(delete_task(&file, 1).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_deleted_note_goes_to_the_trash() {
+        let dir = std::env::temp_dir().join(format!("paneel-trash-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("notitie.md");
+        std::fs::write(&file, "# weg\n").unwrap();
+        let trashed = trash(&dir, &file).unwrap();
+        assert!(!file.exists());
+        assert!(trashed.exists());
+        assert!(trashed.starts_with(dir.join(".paneel-trash")));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

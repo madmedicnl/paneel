@@ -55,6 +55,18 @@ pub struct Input {
     pub buffer: String,
 }
 
+enum Pending {
+    Note {
+        path: PathBuf,
+        is_dir: bool,
+    },
+    Card {
+        path: PathBuf,
+        line: usize,
+        text: String,
+    },
+}
+
 pub enum Action {
     None,
     OpenMail,
@@ -82,6 +94,7 @@ pub struct App {
     pub input: Option<Input>,
     pub help: bool,
     pub settings: Option<usize>,
+    pending: Option<Pending>,
     pub help_scroll: usize,
     pub status: String,
     pub quit: bool,
@@ -244,6 +257,7 @@ impl App {
             input: None,
             help: false,
             settings: None,
+            pending: None,
             help_scroll: 0,
             status: String::new(),
             quit: false,
@@ -497,6 +511,10 @@ impl App {
             self.settings_key(key.code);
             return;
         }
+        if self.pending.is_some() {
+            self.pending_key(key.code);
+            return;
+        }
         match key.code {
             KeyCode::Char('q') => {
                 self.quit = true;
@@ -544,6 +562,91 @@ impl App {
             Mode::Dashboard => self.dashboard_key(key),
             Mode::Notes => self.notes_key(key),
             Mode::Kanban => self.kanban_key(key),
+        }
+    }
+
+    fn pending_key(&mut self, code: KeyCode) {
+        match code {
+            KeyCode::Enter | KeyCode::Char('y') | KeyCode::Char('Y') => self.confirm_pending(),
+            KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Char('q') => {
+                self.pending = None;
+                self.status = "niets verwijderd".to_string();
+            }
+            _ => {}
+        }
+    }
+
+    pub fn pending_question(&self) -> Option<String> {
+        match &self.pending {
+            Some(Pending::Note { path, is_dir }) => {
+                let name = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                Some(format!(
+                    "{} verwijderen: {}",
+                    if *is_dir { "map" } else { "notitie" },
+                    name
+                ))
+            }
+            Some(Pending::Card { text, .. }) => {
+                Some(format!("kaart verwijderen: {}", util::shorten(text, 34)))
+            }
+            None => None,
+        }
+    }
+
+    fn request_delete(&mut self) {
+        if self.mode == Mode::Kanban {
+            if let Some(task) = self.selected_card().cloned() {
+                self.pending = Some(Pending::Card {
+                    path: task.path,
+                    line: task.line,
+                    text: task.text,
+                });
+            }
+            return;
+        }
+        if self.mode != Mode::Notes {
+            return;
+        }
+        if self.focus == Focus::Tasks {
+            if let Some(task) = self.selected_task().cloned() {
+                self.pending = Some(Pending::Card {
+                    path: task.path,
+                    line: task.line,
+                    text: task.text,
+                });
+            }
+            return;
+        }
+        if let Some(entry) = self.selected_entry() {
+            self.pending = Some(Pending::Note {
+                path: entry.path.clone(),
+                is_dir: entry.is_dir,
+            });
+        }
+    }
+
+    fn confirm_pending(&mut self) {
+        let Some(pending) = self.pending.take() else {
+            return;
+        };
+        match pending {
+            Pending::Note { path, .. } => match notes::trash(&self.cfg.notes, &path) {
+                Ok(_) => {
+                    self.status = "naar .paneel-trash".to_string();
+                    self.refresh_notes();
+                }
+                Err(err) => self.status = format!("kon niet verwijderen: {err}"),
+            },
+            Pending::Card { path, line, .. } => match notes::delete_task(&path, line) {
+                Ok(()) => {
+                    self.status = "verwijderd".to_string();
+                    self.refresh_notes();
+                }
+                Err(err) => self.status = format!("kon de kaart niet verwijderen: {err}"),
+            },
         }
     }
 
@@ -638,6 +741,7 @@ impl App {
             KeyCode::Enter => self.open_selected(),
             KeyCode::Char(' ') => self.activate_space(),
             KeyCode::Char('e') => self.edit_selected(),
+            KeyCode::Char('d') => self.request_delete(),
             KeyCode::Char('c') => {
                 self.input = Some(Input {
                     kind: InputKind::NewNote,
@@ -800,6 +904,7 @@ impl App {
             KeyCode::Char('H') => self.move_card(-step),
             KeyCode::Char('L') => self.move_card(step),
             KeyCode::Enter | KeyCode::Char('e') => self.edit_selected(),
+            KeyCode::Char('d') => self.request_delete(),
             KeyCode::Char(' ') => {
                 if let Some(task) = self.selected_card().cloned() {
                     let done = !task.done;

@@ -71,6 +71,7 @@ paneel je terminal (zie **Thema's**).
 | `Enter` | map in- of uitklappen, notitie openen, taak naar zijn notitie |
 | `Space` | taak afvinken (in het takenpaneel) |
 | `e` | de notitie in nano (of je eigen `editor`) |
+| `d` | notitie, map of taak verwijderen (met bevestiging; notities gaan naar `.paneel-trash`) |
 | `c` | nieuwe notitie |
 | `T` | de dagelijkse notitie (`journal/YYYY-MM-DD.md`) |
 | `/` | zoeken op naam |
@@ -88,6 +89,7 @@ paneel je terminal (zie **Thema's**).
 | `Space` | de kaart afvinken |
 | `o` | klare kaarten verbergen |
 | `e` | de notitie van de kaart bewerken |
+| `d` | de kaart verwijderen (met bevestiging) |
 
 ## Installeren
 
