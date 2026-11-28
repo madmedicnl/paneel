@@ -10,7 +10,7 @@ use chrono::{Datelike, Local};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 
 use crate::config::{self, Config};
-use crate::data::{self, Cheap, Mail};
+use crate::data::{self, Cheap, Disk, Mail, Repo, System, Task as QueueTask};
 use crate::notes::{self, Task, Tree};
 use crate::theme::{self, Theme};
 use crate::util;
@@ -105,6 +105,97 @@ impl App {
     /// No network: used by `--snapshot`, so a test never waits on IMAP.
     pub fn offline(cfg: Config) -> Self {
         Self::build(cfg, true)
+    }
+
+    /// A made-up screen for the README and for screenshots: no real mail, no
+    /// private queue, nothing that belongs to the operator's machine.
+    pub fn demo(cfg: Config) -> Self {
+        let mut app = Self::build(cfg, true);
+        app.mode = Mode::Dashboard;
+        app.hide_done_kanban = false;
+        app.mail = Mail {
+            unread: Some(2),
+            fresh: Some(7),
+            recent: vec![
+                data::mail::Row {
+                    when: "15:43".into(),
+                    from: "nieuwsbrief@…".into(),
+                    subject: "Black Friday Weekend".into(),
+                },
+                data::mail::Row {
+                    when: "14:11".into(),
+                    from: "info@…".into(),
+                    subject: "Speciaal voor jou geselecteerd".into(),
+                },
+                data::mail::Row {
+                    when: "14:03".into(),
+                    from: "help@…".into(),
+                    subject: "Santa's been a bad influence".into(),
+                },
+                data::mail::Row {
+                    when: "13:20".into(),
+                    from: "no-reply@…".into(),
+                    subject: "Jouw favoriete item is afgeprijsd".into(),
+                },
+                data::mail::Row {
+                    when: "11:07".into(),
+                    from: "no-reply@…".into(),
+                    subject: "Je bon voor je bestelling".into(),
+                },
+            ],
+            problem: None,
+        };
+        app.mail_age = Some(Duration::from_secs(120));
+        app.data = Cheap {
+            repos: vec![
+                Repo {
+                    name: "sdrcrow".into(),
+                    branch: "main".into(),
+                    dirty: 2,
+                    ahead: 3,
+                    behind: 0,
+                    last: "2026-11-28 · The marker moves past #748".into(),
+                },
+                Repo {
+                    name: "letterbox".into(),
+                    branch: "master".into(),
+                    dirty: 0,
+                    ahead: 0,
+                    behind: 0,
+                    last: "2026-11-27 · --summary, one session".into(),
+                },
+            ],
+            todos: vec![
+                QueueTask {
+                    text: "Zoomvenster: het tweede watervalvenster afmaken".into(),
+                },
+                QueueTask {
+                    text: "Brown-poort: de nieuwste commits overnemen".into(),
+                },
+                QueueTask {
+                    text: "Kaartborden: de kolommen in de configuratie".into(),
+                },
+                QueueTask {
+                    text: "Post: lb --summary blijft de enige netwerkstap".into(),
+                },
+            ],
+            waiting: vec![QueueTask {
+                text: "upstream: antwoord op de pull request".into(),
+            }],
+            disks: vec![Disk {
+                mount: "/".into(),
+                used: "818G".into(),
+                size: "1,9T".into(),
+                percent: 45,
+            }],
+            system: System {
+                load: "0.63 0.73 0.66".into(),
+                memory: "5.5 / 62.6 GB".into(),
+                uptime: "3d 4u".into(),
+            },
+            todo_names: "demo".into(),
+        };
+        app
     }
 
     fn build(cfg: Config, offline: bool) -> Self {
@@ -325,7 +416,15 @@ impl App {
                             column == 0
                         }
                     }
-                    None => column == 0,
+                    // A finished task without a column has earned the last
+                    // one; an open one starts in the first.
+                    None => {
+                        if task.done {
+                            column + 1 == self.cfg.columns.len()
+                        } else {
+                            column == 0
+                        }
+                    }
                 }
             })
             .collect()

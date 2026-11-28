@@ -25,6 +25,7 @@ use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
 };
 use ratatui::backend::{CrosstermBackend, TestBackend};
+use ratatui::style::{Color, Modifier};
 use ratatui::Terminal;
 
 use app::{Action, App, Mode};
@@ -52,6 +53,8 @@ struct Args {
     theme: Option<String>,
     notes: Option<PathBuf>,
     select: Option<String>,
+    demo: bool,
+    ansi: bool,
     mail: bool,
     settings: bool,
     help: bool,
@@ -67,6 +70,8 @@ impl Args {
             theme: None,
             notes: None,
             select: None,
+            demo: false,
+            ansi: false,
             mail: false,
             settings: false,
             help: false,
@@ -77,6 +82,8 @@ impl Args {
             match item.as_str() {
                 "--snapshot" => args.snapshot = true,
                 "--mail" => args.mail = true,
+                "--demo" => args.demo = true,
+                "--ansi" => args.ansi = true,
                 "--settings" => args.settings = true,
                 "--themes" => args.themes = true,
                 "-h" | "--help" => args.help = true,
@@ -130,7 +137,11 @@ fn main() -> Result<()> {
     }
 
     if args.snapshot {
-        let mut app = App::offline(cfg);
+        let mut app = if args.demo {
+            App::demo(cfg)
+        } else {
+            App::offline(cfg)
+        };
         if let Some(mode) = args.mode {
             app.mode = mode;
         }
@@ -156,7 +167,7 @@ fn main() -> Result<()> {
                     .unwrap_or(0),
             );
         }
-        return snapshot(&app, args.size.0, args.size.1);
+        return snapshot(&app, args.size.0, args.size.1, args.ansi);
     }
 
     let mut app = App::new(cfg);
@@ -269,7 +280,7 @@ fn run_editor(editor: &str, path: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
-fn snapshot(app: &App, width: u16, height: u16) -> Result<()> {
+fn snapshot(app: &App, width: u16, height: u16, ansi: bool) -> Result<()> {
     let backend = TestBackend::new(width, height);
     let mut terminal = Terminal::new(backend)?;
     terminal.draw(|frame| ui::draw(frame, app))?;
@@ -277,9 +288,75 @@ fn snapshot(app: &App, width: u16, height: u16) -> Result<()> {
     for y in 0..height {
         let mut line = String::new();
         for x in 0..width {
-            line.push_str(buffer.cell((x, y)).map(|cell| cell.symbol()).unwrap_or(" "));
+            let cell = buffer.cell((x, y));
+            if ansi {
+                line.push_str("\x1b[0m");
+                if let Some(cell) = cell {
+                    if cell.fg != Color::Reset {
+                        line.push_str(&sgr(cell.fg, true));
+                    }
+                    if cell.bg != Color::Reset {
+                        line.push_str(&sgr(cell.bg, false));
+                    }
+                    if cell.modifier.contains(Modifier::BOLD) {
+                        line.push_str("\x1b[1m");
+                    }
+                    if cell.modifier.contains(Modifier::ITALIC) {
+                        line.push_str("\x1b[3m");
+                    }
+                    if cell.modifier.contains(Modifier::UNDERLINED) {
+                        line.push_str("\x1b[4m");
+                    }
+                    if cell.modifier.contains(Modifier::CROSSED_OUT) {
+                        line.push_str("\x1b[9m");
+                    }
+                    line.push_str(cell.symbol());
+                } else {
+                    line.push(' ');
+                }
+            } else {
+                line.push_str(cell.map(|cell| cell.symbol()).unwrap_or(" "));
+            }
+        }
+        if ansi {
+            line.push_str("\x1b[0m");
         }
         println!("{}", line.trim_end());
     }
     Ok(())
+}
+
+fn sgr(color: Color, foreground: bool) -> String {
+    match color {
+        Color::Rgb(r, g, b) if foreground => format!("\x1b[38;2;{r};{g};{b}m"),
+        Color::Rgb(r, g, b) => format!("\x1b[48;2;{r};{g};{b}m"),
+        Color::Indexed(i) if foreground => format!("\x1b[38;5;{i}m"),
+        Color::Indexed(i) => format!("\x1b[48;5;{i}m"),
+        Color::Reset if foreground => "\x1b[39m".to_string(),
+        Color::Reset => "\x1b[49m".to_string(),
+        other if foreground => format!("\x1b[{}m", named(other, 30)),
+        other => format!("\x1b[{}m", named(other, 40)),
+    }
+}
+
+fn named(color: Color, base: u8) -> u8 {
+    match color {
+        Color::Black => base,
+        Color::Red => base + 1,
+        Color::Green => base + 2,
+        Color::Yellow => base + 3,
+        Color::Blue => base + 4,
+        Color::Magenta => base + 5,
+        Color::Cyan => base + 6,
+        Color::Gray => base + 7,
+        Color::DarkGray => base + 60,
+        Color::LightRed => base + 61,
+        Color::LightGreen => base + 62,
+        Color::LightYellow => base + 63,
+        Color::LightBlue => base + 64,
+        Color::LightMagenta => base + 65,
+        Color::LightCyan => base + 66,
+        Color::White => base + 67,
+        _ => base + 7,
+    }
 }

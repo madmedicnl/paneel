@@ -368,6 +368,20 @@ pub fn big_clock(text: &str) -> Vec<Line<'static>> {
         .collect()
 }
 
+/// A selected row is a row, not a word: paint the rest of the line too.
+pub fn fill_row(spans: &mut Vec<Span<'static>>, width: usize, theme: &Theme) {
+    let used: usize = spans
+        .iter()
+        .map(|span| UnicodeWidthStr::width(span.content.as_ref()))
+        .sum();
+    if used < width {
+        spans.push(Span::styled(
+            " ".repeat(width - used),
+            Style::default().bg(theme.surface),
+        ));
+    }
+}
+
 pub fn columns(area: Rect, parts: &[Constraint]) -> Vec<Rect> {
     Layout::default()
         .direction(Direction::Horizontal)

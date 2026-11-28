@@ -8,7 +8,7 @@ use ratatui::Frame;
 
 use crate::app::App;
 use crate::notes::Task;
-use crate::ui::{columns, message, panel};
+use crate::ui::{columns, fill_row, message, panel};
 use crate::util;
 
 const CARD_HEIGHT: usize = 3;
@@ -87,13 +87,17 @@ fn card_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'stat
     } else {
         Style::default().fg(app.theme.text)
     };
-    Line::from(vec![
+    let mut spans = vec![
         Span::styled(
             if selected { "▌ " } else { "  " },
             Style::default().fg(app.theme.accent),
         ),
         Span::styled(util::shorten(&task.text, width.saturating_sub(2)), style),
-    ])
+    ];
+    if selected {
+        fill_row(&mut spans, width, &app.theme);
+    }
+    Line::from(spans)
 }
 
 fn meta_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'static> {
@@ -132,6 +136,7 @@ fn meta_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'stat
         for span in &mut spans {
             span.style = span.style.bg(app.theme.surface);
         }
+        fill_row(&mut spans, width, &app.theme);
     }
     Line::from(spans)
 }

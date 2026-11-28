@@ -8,7 +8,7 @@ use ratatui::Frame;
 
 use crate::app::App;
 use crate::data::{Disk, Repo};
-use crate::ui::{big_clock, columns, message, panel, rows};
+use crate::ui::{big_clock, columns, fill_row, message, panel, rows};
 use crate::util;
 
 pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
@@ -220,7 +220,7 @@ fn queue(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         } else {
             Style::default().fg(app.theme.text)
         };
-        lines.push(Line::from(vec![
+        let mut spans = vec![
             Span::styled(
                 if index == selected { "▸ " } else { "  " },
                 app.theme.accent(),
@@ -229,7 +229,11 @@ fn queue(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
                 util::shorten(&task.text, inner.width.saturating_sub(3) as usize),
                 style,
             ),
-        ]));
+        ];
+        if index == selected {
+            fill_row(&mut spans, inner.width as usize, &app.theme);
+        }
+        lines.push(Line::from(spans));
     }
     f.render_widget(
         Paragraph::new(lines).style(Style::default().bg(app.theme.base)),

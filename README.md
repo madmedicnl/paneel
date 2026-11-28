@@ -8,49 +8,11 @@ Het ontwerp en de toetsen zijn geïnspireerd op
 [lazymark](https://github.com/MathiasDrizzy/lazymark) (MIT, Mathias Drizzy);
 de code is opnieuw in Rust geschreven.
 
-```
-╭ vandaag ─────────────╮╭ post · 2 ongelezen · 7 in 24 uur ──────────────────────────────╮╭ machine · up 3d 4u ────────╮
-│  █ ███     █ █ ███   ││15:43 nieuwsbrief@…   Black Friday Weekend                      ││load     0.63 0.73 0.66     │
-│  █ █    █  █ █ █ █   ││14:11 info@…          Speciaal voor jou geselecteerd             ││geheugen 5.5 / 62.6 GB      │
-│  █ ███     ███ ███   ││14:03 help@…          Santa's been a bad influence              ││                            │
-│  █   █  █    █ █ █   ││13:20 no-reply@…      Jouw favoriete item is afgeprijsd          ││/    ████░░░░░░░  45%       │
-│  █ ███       █ ███   ││11:07 no-reply@…      Je bon voor je bestelling                 ││                            │
-│za 28 nov 2026        ││                                                                ││                            │
-│week 48               ││                                                                ││                            │
-╰──────────────────────╯╰────────────────────────────────────────────────────────────────╯╰────────────────────────────╯
-╭ wat er loopt · SDRCrow · 4 open ───────────────────────────────────╮╭ projecten ─────────────────────────────────────╮
-│▸ Zoomvenster: het tweede watervalvenster afmaken                   ││sdrcrow   main       ↑3                          │
-│  Brown-poort: de nieuwste commits overnemen                         ││   2026-11-28 · The marker moves past #748        │
-│  Kaartborden: de kolommen in de configuratie                        ││letterbox master     schoon                      │
-│  Post: lb --summary blijft de enige netwerkstap                     ││   2026-11-27 · --summary, one session            │
-╰────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────────────╯
-╭ wacht op iemand · 1 ───────────────────────────────────────────────╮╭ schijf ────────────────────────────────────────╮
-│· upstream: antwoord op de pull request                             ││/    ███████░░░░░░░░░  45%                       │
-╰────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────────────╯
- 1 dashboard  2 notities  3 kanban │  j/k taken   e post   r ververs   ? toetsen       post 2 min · 15:49
-```
+![paneel: het dashboard](docs/dashboard.svg)
 
-```
-╭ notities · 7 ────────────────────────╮╭ welkom.md ───────────────────────────────────────────────╮
-│  ▾ journal                           ││Welkom bij paneel                                         │
-│    · 2026-11-28.md                   ││                                                          │
-│  ▾ werk                              ││Een dashboard en een notitieboek in dezelfde terminal.    │
-│    · plan.md                         ││                                                          │
-│▌ · welkom.md                         ││Vandaag                                                   │
-│                                      ││                                                          │
-│                                      ││☑ de post lezen                                           │
-│                                      ││☐ het dashboard bekijken                                  │
-│                                      ││☐ de notities ordenen                                     │
-│                                      ││                                                          │
-╰──────────────────────────────────────╯╰──────────────────────────────────────────────────────────╯
-╭ taken · 4 ───────────────────────────╮
-│▌ ☑ de post lezen                     │
-│  ☐ het dashboard bekijken 29/11      │
-│  ☐ de notities ordenen               │
-│  ☐ dit later doen 05/12              │
-╰──────────────────────────────────────╯
- 1 dashboard  2 notities  3 kanban │  Tab paneel  Space taak  e bewerk  c nieuw  / zoek    post 2 min · 15:49
-```
+![paneel: notities en taken](docs/notes.svg)
+
+![paneel: het kanban-bord](docs/kanban.svg)
 
 ## Wat het laat zien
 
@@ -64,7 +26,8 @@ de code is opnieuw in Rust geschreven.
   overschreven.
 - **Kanban** — dezelfde taken als kaarten in kolommen. De kolom is een tag aan
   het eind van de regel (`#kb/doing`), dus het bord werkt in elke editor.
-  `H`/`L` verplaatst een kaart en schrijft die ene regel terug.
+  `H`/`L` verplaatst een kaart en schrijft die ene regel terug. Een afgevinkte
+  taak zonder tag staat in de laatste kolom; een open taak in de eerste.
 - **Datums** — `[due:: 2026-12-01]` (Dataview) en `📅 2026-12-01` (Obsidian
   Tasks) worden allebei gelezen; verlopen is rood, bijna is geel, klaar is
   groen. `Space` zet er bij het afvinken een completion-datum bij in dezelfde

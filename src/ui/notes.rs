@@ -9,7 +9,7 @@ use ratatui::Frame;
 
 use crate::app::{App, Focus};
 use crate::notes::Task;
-use crate::ui::{columns, message, panel, rows};
+use crate::ui::{columns, fill_row, message, panel, rows};
 use crate::util;
 
 pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
@@ -100,6 +100,7 @@ fn tree(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
                 .bg(app.theme.surface)
                 .fg(app.theme.accent)
                 .add_modifier(Modifier::BOLD);
+            fill_row(&mut spans, width, &app.theme);
         }
         lines.push(Line::from(spans));
     }
@@ -174,6 +175,9 @@ fn tasks(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
                     style
                 },
             ));
+        }
+        if selected {
+            fill_row(&mut spans, width, &app.theme);
         }
         lines.push(Line::from(spans));
     }
