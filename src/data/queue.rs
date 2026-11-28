@@ -1,6 +1,8 @@
 //! Open work read from a queue file: the items under one heading, and the
 //! items the operator is waiting on somebody else for.
 
+use std::collections::HashSet;
+
 use crate::config::TodoSource;
 use crate::util;
 
@@ -11,6 +13,7 @@ pub struct Task {
 pub fn read(sources: &[TodoSource]) -> (Vec<Task>, Vec<Task>) {
     let mut open = Vec::new();
     let mut waiting = Vec::new();
+    let mut seen = HashSet::new();
     for source in sources {
         let Ok(text) = std::fs::read_to_string(&source.path) else {
             continue;
@@ -30,8 +33,17 @@ pub fn read(sources: &[TodoSource]) -> (Vec<Task>, Vec<Task>) {
             let Some(rest) = line.strip_prefix("- ") else {
                 continue;
             };
+            // A struck-through or closed entry is history, not work that is
+            // still waiting; a queue that keeps its history must not count it.
+            if is_done(rest) {
+                continue;
+            }
             let text = util::strip_markdown(rest);
-            if text.to_ascii_lowercase().contains("merged") {
+            if is_done(&text) {
+                continue;
+            }
+            let key = text.to_ascii_lowercase();
+            if !seen.insert(key) {
                 continue;
             }
             let task = Task {
@@ -47,6 +59,21 @@ pub fn read(sources: &[TodoSource]) -> (Vec<Task>, Vec<Task>) {
     (open, waiting)
 }
 
+fn is_done(text: &str) -> bool {
+    let lower = text.trim().to_ascii_lowercase();
+    lower.starts_with("~~")
+        || lower.contains("merged")
+        || lower.contains("gesloten")
+        || lower.contains("closed")
+        || lower.contains("finished")
+        || lower.contains("opgelost")
+        || lower.contains("voltooid")
+        || lower.contains("afgerond")
+        || lower.contains("done (")
+        || lower.contains("done —")
+        || lower.contains("done -")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,7 +87,8 @@ mod tests {
         std::fs::write(
             &file,
             "# queue\n\n## Now\n\n- one (added by A)\n- two — merged, done\n\n\
-             ## Waiting on other people\n\n- three\n",
+             ## Waiting on other people\n\n- three\n- ~~four~~ finished\n\
+             - five — gesloten\n- three\n",
         )
         .unwrap();
         let source = TodoSource {

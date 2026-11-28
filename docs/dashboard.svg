@@ -128,13 +128,11 @@
 <rect x="97.3" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="138.0" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="154.2" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
-<rect x="170.5" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="227.4" y="50.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="243.6" y="50.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="284.3" y="50.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="324.9" y="50.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="341.2" y="50.0" width="8.1" height="17.0" fill="#94e2d5"/>
-<rect x="357.5" y="50.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <line x1="434.7" y1="50.0" x2="434.7" y2="67.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <line x1="442.8" y1="50.0" x2="442.8" y2="67.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <text x="446.9" y="62.9" fill="#6c7086" xml:space="preserve">14:11 </text>
@@ -173,12 +171,14 @@
 <rect x="56.7" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="72.9" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="97.3" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
-<rect x="121.7" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
+<rect x="138.0" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
+<rect x="154.2" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="170.5" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="227.4" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="259.9" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="284.3" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
-<rect x="308.7" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
+<rect x="324.9" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
+<rect x="341.2" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <rect x="357.5" y="84.0" width="8.1" height="17.0" fill="#94e2d5"/>
 <line x1="434.7" y1="84.0" x2="434.7" y2="101.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <line x1="442.8" y1="84.0" x2="442.8" y2="101.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
@@ -660,14 +660,7 @@
 <line x1="20.1" y1="568.5" x2="24.1" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <line x1="20.1" y1="568.5" x2="20.1" y2="560.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <path d="M 20.1 568.5 Q 16.0 568.5 16.0 564.1 L 16.0 560.0" fill="none" stroke="#313244" stroke-width="1.4"/>
-<text x="24.1" y="572.9" fill="#f38ba8" xml:space="preserve"> wacht op iemand · 1 </text>
-<line x1="194.9" y1="568.5" x2="203.0" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
-<line x1="203.0" y1="568.5" x2="211.1" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
-<line x1="211.1" y1="568.5" x2="219.2" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
-<line x1="219.3" y1="568.5" x2="227.4" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
-<line x1="227.4" y1="568.5" x2="235.5" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
-<line x1="235.5" y1="568.5" x2="243.6" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
-<line x1="243.6" y1="568.5" x2="251.8" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
+<text x="24.1" y="572.9" fill="#f38ba8" xml:space="preserve"> wacht op iemand · 1 · demo </text>
 <line x1="251.8" y1="568.5" x2="259.9" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <line x1="259.9" y1="568.5" x2="268.0" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <line x1="268.0" y1="568.5" x2="276.2" y2="568.5" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
@@ -936,5 +929,5 @@
 <text x="568.8" y="691.9" fill="#a6adc8" xml:space="preserve">post  </text>
 <text x="617.6" y="691.9" fill="#cdd6f4" font-weight="700" xml:space="preserve"> r </text>
 <text x="642.0" y="691.9" fill="#a6adc8" xml:space="preserve">ververs  </text>
-<text x="829.0" y="691.9" fill="#6c7086" xml:space="preserve"> post 2 min · 16:29 </text>
+<text x="829.0" y="691.9" fill="#6c7086" xml:space="preserve"> post 2 min · 16:36 </text>
 </svg>

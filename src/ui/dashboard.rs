@@ -357,7 +357,11 @@ fn repo_head(app: &App, repo: &Repo, width: usize) -> Line<'static> {
 }
 
 fn waiting(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
-    let title = format!("wacht op iemand · {}", app.data.waiting.len());
+    let title = format!(
+        "wacht op iemand · {} · {}",
+        app.data.waiting.len(),
+        app.data.todo_names
+    );
     let inner = panel(f, area, &title, false, &app.theme);
     if app.data.waiting.is_empty() {
         message(
