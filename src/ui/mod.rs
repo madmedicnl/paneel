@@ -193,15 +193,6 @@ fn width_of(text: &str) -> usize {
 }
 
 fn help(f: &mut Frame, app: &App) {
-    let area = centered(f.area(), 72, 26);
-    f.render_widget(Clear, area);
-    let inner = panel(
-        f,
-        area,
-        "toetsen · Esc sluit · j/k scrolt",
-        true,
-        &app.theme,
-    );
     let t = &app.theme;
     let lines = vec![
         help_section(t, "algemeen"),
@@ -238,6 +229,18 @@ fn help(f: &mut Frame, app: &App) {
         help_line(t, "j / k", "door de queue"),
         help_line(t, "e / Enter", "letterbox openen"),
     ];
+    let height = (lines.len() as u16 + 2)
+        .min(f.area().height.saturating_sub(2))
+        .max(6);
+    let area = centered(f.area(), 76, height);
+    f.render_widget(Clear, area);
+    let inner = panel(
+        f,
+        area,
+        "toetsen · Esc sluit · j/k scrolt",
+        true,
+        &app.theme,
+    );
     f.render_widget(
         Paragraph::new(lines)
             .style(Style::default().bg(app.theme.mantle))

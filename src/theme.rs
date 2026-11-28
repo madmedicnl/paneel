@@ -55,12 +55,13 @@ impl Theme {
     }
 
     pub fn title(&self, focused: bool) -> Style {
+        // The blocks announce themselves in the alarm colour; focus is on the
+        // border, so a title does not have to change hue to say where you are.
+        let style = Style::default().fg(self.red);
         if focused {
-            Style::default()
-                .fg(self.accent)
-                .add_modifier(Modifier::BOLD)
+            style.add_modifier(Modifier::BOLD)
         } else {
-            Style::default().fg(self.subtext)
+            style
         }
     }
 
