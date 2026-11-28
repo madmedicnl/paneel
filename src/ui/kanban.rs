@@ -90,7 +90,11 @@ fn card_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'stat
     let mut spans = vec![
         Span::styled(
             if selected { "▌ " } else { "  " },
-            Style::default().fg(app.theme.accent),
+            if selected {
+                Style::default().fg(app.theme.accent).bg(app.theme.surface)
+            } else {
+                Style::default().fg(app.theme.accent)
+            },
         ),
         Span::styled(util::shorten(&task.text, width.saturating_sub(2)), style),
     ];

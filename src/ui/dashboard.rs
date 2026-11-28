@@ -223,7 +223,11 @@ fn queue(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         let mut spans = vec![
             Span::styled(
                 if index == selected { "▸ " } else { "  " },
-                app.theme.accent(),
+                if index == selected {
+                    app.theme.accent().bg(app.theme.surface)
+                } else {
+                    app.theme.accent()
+                },
             ),
             Span::styled(
                 util::shorten(&task.text, inner.width.saturating_sub(3) as usize),

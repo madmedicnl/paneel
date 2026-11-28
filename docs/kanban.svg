@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="926" height="542" viewBox="0 0 926 542" font-family="DejaVu Sans Mono, Liberation Mono, JetBrains Mono, monospace" font-size="13.5">
 <rect width="926" height="542" rx="10" fill="#1e1e2e"/>
-<rect x="40.4" y="33.0" width="268.3" height="17.0" fill="#313244"/>
+<rect x="24.1" y="33.0" width="284.6" height="17.0" fill="#313244"/>
 <rect x="24.1" y="50.0" width="284.6" height="17.0" fill="#313244"/>
 <rect x="16.0" y="509.0" width="24.4" height="17.0" fill="#313244"/>
 <rect x="121.7" y="509.0" width="24.4" height="17.0" fill="#313244"/>
@@ -424,5 +424,5 @@
 <text x="568.8" y="521.9" fill="#a6adc8" xml:space="preserve">klaar  </text>
 <text x="625.8" y="521.9" fill="#cdd6f4" font-weight="700" xml:space="preserve"> e </text>
 <text x="650.1" y="521.9" fill="#a6adc8" xml:space="preserve">bewerk  </text>
-<text x="747.7" y="521.9" fill="#6c7086" xml:space="preserve"> post 2 min · 15:56 </text>
+<text x="747.7" y="521.9" fill="#6c7086" xml:space="preserve"> post 2 min · 15:58 </text>
 </svg>

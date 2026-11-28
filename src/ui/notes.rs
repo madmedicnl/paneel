@@ -143,7 +143,11 @@ fn tasks(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         let mut spans = vec![
             Span::styled(
                 if selected { "▌ " } else { "  " },
-                Style::default().fg(app.theme.accent),
+                if selected {
+                    Style::default().fg(app.theme.accent).bg(app.theme.surface)
+                } else {
+                    Style::default().fg(app.theme.accent)
+                },
             ),
             Span::styled(
                 if task.done { "☑ " } else { "☐ " },
