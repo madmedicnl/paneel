@@ -65,10 +65,14 @@ impl Theme {
     }
 
     pub fn selected(&self) -> Style {
-        Style::default()
-            .bg(self.surface)
-            .fg(self.text)
-            .add_modifier(Modifier::BOLD)
+        if self.follows_terminal() {
+            Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            Style::default()
+                .bg(self.surface)
+                .fg(self.text)
+                .add_modifier(Modifier::BOLD)
+        }
     }
 
     /// The background of a selected row: reverse video when the palette is
