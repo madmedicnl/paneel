@@ -270,14 +270,14 @@ fn remove_emoji(text: &str, emoji: &str) -> String {
 /// in the same format the line already uses.
 pub fn toggle(path: &Path, line: usize, done: bool) -> io::Result<()> {
     let text = std::fs::read_to_string(path)?;
-    let mut lines: Vec<String> = text.lines().map(|line| line.to_string()).collect();
+    let mut lines = split_lines(&text);
     let target = lines
         .get(line)
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "regel bestaat niet meer"))?;
+    let (body, ending) = split_ending(target);
     let today = Local::now().date_naive().format("%Y-%m-%d").to_string();
-    lines[line] = flip_line(target, done, &today);
-    let trailing = if text.ends_with('\n') { "\n" } else { "" };
-    write_atomic(path, &(lines.join("\n") + trailing))
+    lines[line] = format!("{}{ending}", flip_line(body, done, &today));
+    write_atomic(path, &lines.concat())
 }
 
 fn flip_line(line: &str, done: bool, today: &str) -> String {
@@ -311,14 +311,15 @@ fn flip_line(line: &str, done: bool, today: &str) -> String {
 /// dates at the end of the line.
 pub fn set_column(path: &Path, line: usize, column: &str) -> io::Result<()> {
     let text = std::fs::read_to_string(path)?;
-    let mut lines: Vec<String> = text.lines().map(|line| line.to_string()).collect();
+    let mut lines = split_lines(&text);
     let Some(target) = lines.get(line) else {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             "regel bestaat niet meer",
         ));
     };
-    let mut body = target.clone();
+    let (target, ending) = split_ending(target);
+    let mut body = target.to_string();
     if let Some(existing) = column_of(&body) {
         body = body.replace(&format!("#kb/{existing}"), "");
     }
@@ -332,9 +333,8 @@ pub fn set_column(path: &Path, line: usize, column: &str) -> io::Result<()> {
     while body.contains("  ") {
         body = body.replace("  ", " ");
     }
-    lines[line] = body;
-    let trailing = if text.ends_with('\n') { "\n" } else { "" };
-    write_atomic(path, &(lines.join("\n") + trailing))
+    lines[line] = format!("{body}{ending}");
+    write_atomic(path, &lines.concat())
 }
 
 fn insertion_point(body: &str) -> usize {
@@ -418,6 +418,22 @@ pub fn daily(root: &Path) -> io::Result<PathBuf> {
     Ok(path)
 }
 
+/// Split on line breaks, keeping each line's own ending: a note captured with
+/// CRLF keeps its CRLF, and only the one line we touch changes.
+fn split_lines(text: &str) -> Vec<String> {
+    text.split_inclusive('\n').map(str::to_string).collect()
+}
+
+fn split_ending(line: &str) -> (&str, &str) {
+    if let Some(body) = line.strip_suffix("\r\n") {
+        (body, "\r\n")
+    } else if let Some(body) = line.strip_suffix('\n') {
+        (body, "\n")
+    } else {
+        (line, "")
+    }
+}
+
 fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     let tmp = path.with_file_name(format!(
         ".{}.paneel-tmp",
@@ -475,6 +491,23 @@ mod tests {
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text.contains("- [ ] twee"));
         assert!(!text.contains('✅'));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_crlf_note_keeps_its_endings() {
+        let dir = std::env::temp_dir().join(format!("paneel-crlf-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("n.md");
+        std::fs::write(&file, "# titel\r\n\r\n- [ ] een\r\n- [ ] twee\r\n").unwrap();
+        toggle(&file, 3, true).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("- [ ] een\r\n"));
+        assert!(text.contains("- [x] twee"));
+        assert!(text
+            .split_inclusive('\n')
+            .all(|line| line.ends_with("\r\n") || !line.ends_with('\n')));
+        assert_eq!(text.matches("\r\n").count(), text.matches('\n').count());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
