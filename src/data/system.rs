@@ -1,5 +1,6 @@
-//! The machine: load, memory, uptime and the filesystems that matter.
+//! The machine: load, memory, uptime and the mounted filesystems.
 
+use std::collections::HashMap;
 use std::process::Command;
 
 #[derive(Default)]
@@ -9,6 +10,7 @@ pub struct System {
     pub uptime: String,
 }
 
+#[derive(Clone)]
 pub struct Disk {
     pub mount: String,
     pub used: String,
@@ -77,36 +79,60 @@ pub fn read() -> System {
     }
 }
 
-/// The filesystems the operator cares about, as `df` reports them: a mount,
-/// what it holds and how full it is. `/home` on the same filesystem as `/` is
-/// the same disk and is said once.
+/// Every mounted real filesystem, one row per device. Btrfs subvolumes that
+/// share a device are folded into the shortest mount (`/`), so `/home` and
+/// `/var/log` do not repeat the root disk.
 pub fn disks() -> Vec<Disk> {
     let out = Command::new("df")
-        .args(["-h", "--output=target,used,size,pcent", "/", "/home"])
+        .args(["-h", "--output=source,target,fstype,used,size,pcent"])
         .output();
     let Ok(out) = out else {
         return Vec::new();
     };
     let text = String::from_utf8_lossy(&out.stdout);
-    let mut disks: Vec<Disk> = Vec::new();
+    let mut by_source: HashMap<String, Disk> = HashMap::new();
     for line in text.lines().skip(1) {
         let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() < 4 {
+        if fields.len() < 6 {
             continue;
         }
-        let percent = fields[3].trim_end_matches('%').parse::<u8>().unwrap_or(0);
-        if disks
-            .iter()
-            .any(|disk| disk.used == fields[1] && disk.size == fields[2])
-        {
+        let (source, mount, fstype, used, size, percent) = (
+            fields[0], fields[1], fields[2], fields[3], fields[4], fields[5],
+        );
+        // Only real block devices; pseudo filesystems and snap loops have no
+        // place on a dashboard.
+        if !source.starts_with("/dev/") || fstype == "squashfs" {
             continue;
         }
-        disks.push(Disk {
-            mount: fields[0].to_string(),
-            used: fields[1].to_string(),
-            size: fields[2].to_string(),
+        let percent = percent.trim_end_matches('%').parse::<u8>().unwrap_or(0);
+        let disk = Disk {
+            mount: mount.to_string(),
+            used: used.to_string(),
+            size: size.to_string(),
             percent,
-        });
+        };
+        by_source
+            .entry(source.to_string())
+            .and_modify(|current| {
+                if mount.len() < current.mount.len() {
+                    *current = disk.clone();
+                }
+            })
+            .or_insert(disk);
     }
+    let mut disks: Vec<Disk> = by_source.into_values().collect();
+    disks.sort_by(|a, b| {
+        rank(&a.mount)
+            .cmp(&rank(&b.mount))
+            .then(a.mount.cmp(&b.mount))
+    });
     disks
+}
+
+fn rank(mount: &str) -> u8 {
+    match mount {
+        "/" => 0,
+        "/boot" => 1,
+        _ => 2,
+    }
 }

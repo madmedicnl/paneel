@@ -24,7 +24,7 @@ paneel je terminal (zie **Thema's**).
 - **Dashboard** — de klok lokaal én UTC in dezelfde grote cijfers, de post
   (ongelezen en de nieuwste vijf), de **agents** die nu draaien (opencode,
   claude, codex, …) met hun map en hoe lang, de machine (load, geheugen,
-  uptime en de schijf), en per repository de branch, het vuile werk en hoeveel
+  uptime en alle aangekoppelde schijven, één regel per schijf), en per repository de branch, het vuile werk en hoeveel
   commits er nog niet gepusht of binnengehaald zijn. Geen takenlijst: wat er
   loopt, niet wat er allemaal nog moet.
 - **Notities** — de map als boom, een markdown-voorbeeld ernaast, en alle

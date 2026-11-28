@@ -197,9 +197,14 @@ fn machine(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
 }
 
 fn machine_disk(app: &App, disk: &Disk, width: usize) -> Line<'static> {
-    let details = width >= 38;
-    let reserved = 6 + 5 + if details { 14 } else { 0 };
+    let details = width >= 42;
+    let reserved = 10 + 5 + if details { 14 } else { 0 };
     let bar_width = width.saturating_sub(reserved).clamp(4, 18);
+    let label = if disk.mount == "/" {
+        "/"
+    } else {
+        disk.mount.rsplit('/').next().unwrap_or(&disk.mount)
+    };
     let filled = (disk.percent as usize * bar_width) / 100;
     let colour = if disk.percent >= 90 {
         app.theme.red
@@ -210,7 +215,7 @@ fn machine_disk(app: &App, disk: &Disk, width: usize) -> Line<'static> {
     };
     let mut spans = vec![
         Span::styled(
-            format!("{:<6}", util::shorten(&disk.mount, 6)),
+            format!("{:<10}", util::shorten(label, 10)),
             app.theme.muted(),
         ),
         Span::styled("█".repeat(filled), Style::default().fg(colour)),

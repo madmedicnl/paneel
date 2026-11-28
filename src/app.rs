@@ -182,12 +182,26 @@ impl App {
                     secs: 2_280,
                 },
             ],
-            disks: vec![Disk {
-                mount: "/".into(),
-                used: "818G".into(),
-                size: "1,9T".into(),
-                percent: 45,
-            }],
+            disks: vec![
+                Disk {
+                    mount: "/".into(),
+                    used: "818G".into(),
+                    size: "1,9T".into(),
+                    percent: 45,
+                },
+                Disk {
+                    mount: "/boot".into(),
+                    used: "438M".into(),
+                    size: "2,0G".into(),
+                    percent: 22,
+                },
+                Disk {
+                    mount: "/mnt/Reserve".into(),
+                    used: "380G".into(),
+                    size: "682G".into(),
+                    percent: 56,
+                },
+            ],
             system: System {
                 load: "0.63 0.73 0.66".into(),
                 memory: "5.5 / 62.6 GB".into(),
