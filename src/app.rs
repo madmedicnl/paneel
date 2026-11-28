@@ -10,7 +10,7 @@ use chrono::{Datelike, Local};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 
 use crate::config::{self, Config};
-use crate::data::{self, Cheap, Disk, Mail, Repo, System, Task as QueueTask};
+use crate::data::{self, Agent, Cheap, Disk, Mail, Repo, System};
 use crate::notes::{self, Task, Tree};
 use crate::theme::{self, Theme};
 use crate::util;
@@ -73,7 +73,7 @@ pub struct App {
     pub note_sel: usize,
     pub task_sel: usize,
     pub preview_scroll: usize,
-    pub queue_scroll: usize,
+    pub agent_scroll: usize,
     pub kanban_col: usize,
     pub kanban_row: usize,
     pub hide_done: bool,
@@ -168,23 +168,20 @@ impl App {
                     last: "2026-11-27 · --summary, one session".into(),
                 },
             ],
-            todos: vec![
-                QueueTask {
-                    text: "Zoomvenster: het tweede watervalvenster afmaken".into(),
+            agents: vec![
+                Agent {
+                    name: "opencode".into(),
+                    dir: "~/sdrcrow".into(),
+                    elapsed: "2u 14m".into(),
+                    secs: 8_040,
                 },
-                QueueTask {
-                    text: "Brown-poort: de nieuwste commits overnemen".into(),
-                },
-                QueueTask {
-                    text: "Kaartborden: de kolommen in de configuratie".into(),
-                },
-                QueueTask {
-                    text: "Post: lb --summary blijft de enige netwerkstap".into(),
+                Agent {
+                    name: "claude".into(),
+                    dir: "~/peepin".into(),
+                    elapsed: "38 min".into(),
+                    secs: 2_280,
                 },
             ],
-            waiting: vec![QueueTask {
-                text: "upstream: antwoord op de pull request".into(),
-            }],
             disks: vec![Disk {
                 mount: "/".into(),
                 used: "818G".into(),
@@ -196,7 +193,6 @@ impl App {
                 memory: "5.5 / 62.6 GB".into(),
                 uptime: "3d 4u".into(),
             },
-            todo_names: "demo".into(),
         };
         app
     }
@@ -225,7 +221,7 @@ impl App {
             note_sel,
             task_sel: 0,
             preview_scroll: 0,
-            queue_scroll: 0,
+            agent_scroll: 0,
             kanban_col: 0,
             kanban_row: 0,
             hide_done,
@@ -351,10 +347,10 @@ impl App {
         } else {
             self.task_sel = self.task_sel.min(tasks - 1);
         }
-        if self.data.todos.is_empty() {
-            self.queue_scroll = 0;
+        if self.data.agents.is_empty() {
+            self.agent_scroll = 0;
         } else {
-            self.queue_scroll = self.queue_scroll.min(self.data.todos.len() - 1);
+            self.agent_scroll = self.agent_scroll.min(self.data.agents.len() - 1);
         }
         self.clamp_kanban();
         self.preview_scroll = keep_scroll.unwrap_or(self.preview_scroll);
@@ -572,9 +568,9 @@ impl App {
     fn scroll_by(&mut self, direction: i64) {
         match self.mode {
             Mode::Dashboard => {
-                let last = self.data.todos.len().saturating_sub(1);
-                let next = self.queue_scroll as i64 + direction;
-                self.queue_scroll = next.clamp(0, last as i64) as usize;
+                let last = self.data.agents.len().saturating_sub(1);
+                let next = self.agent_scroll as i64 + direction;
+                self.agent_scroll = next.clamp(0, last as i64) as usize;
             }
             Mode::Notes => self.move_notes(direction),
             Mode::Kanban => {
@@ -589,14 +585,14 @@ impl App {
         let step = 1usize;
         match key.code {
             KeyCode::Down | KeyCode::Char('j') => {
-                self.queue_scroll =
-                    (self.queue_scroll + step).min(self.data.todos.len().saturating_sub(1))
+                self.agent_scroll =
+                    (self.agent_scroll + step).min(self.data.agents.len().saturating_sub(1))
             }
             KeyCode::Up | KeyCode::Char('k') => {
-                self.queue_scroll = self.queue_scroll.saturating_sub(step)
+                self.agent_scroll = self.agent_scroll.saturating_sub(step)
             }
-            KeyCode::Char('g') => self.queue_scroll = 0,
-            KeyCode::Char('G') => self.queue_scroll = self.data.todos.len().saturating_sub(1),
+            KeyCode::Char('g') => self.agent_scroll = 0,
+            KeyCode::Char('G') => self.agent_scroll = self.data.agents.len().saturating_sub(1),
             KeyCode::Enter | KeyCode::Char('e') if self.cfg.mail => {
                 self.action = Action::OpenMail;
             }

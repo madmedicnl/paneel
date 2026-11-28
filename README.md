@@ -1,8 +1,10 @@
 # paneel — één scherm voor wat er loopt
 
 Een dashboard en een notitieboek in de terminal. Links je notities, taken en
-het kanban-bord, rechts de notitie die je leest. Daarnaast de post, de machine,
-de queue en de staat van je repositories. Alles in Rust, met `ratatui`.
+het kanban-bord, rechts de notitie die je leest. Daarnaast de post, de agents
+die nu draaien, de machine en de staat van je repositories. Alles in Rust, met
+`ratatui`. Het dashboard is een geheugensteun en overzicht, geen werkvoorraad:
+liever minder blokken dan een lijst die druk geeft.
 
 Het ontwerp en de toetsen zijn geïnspireerd op
 [lazymark](https://github.com/MathiasDrizzy/lazymark) (MIT, Mathias Drizzy);
@@ -20,11 +22,11 @@ paneel je terminal (zie **Thema's**).
 ## Wat het laat zien
 
 - **Dashboard** — de klok lokaal én UTC in dezelfde grote cijfers, de post
-  (ongelezen en de nieuwste vijf), de machine (load, geheugen, uptime en de
-  schijf), de open punten uit een queue-bestand, de punten waar je op iemand
-  wacht (de titel noemt het bestand; afgesloten, doorgestreepte en dubbele
-  punten tellen niet mee), en per repository de branch, het vuile werk en
-  hoeveel commits er nog niet gepusht of binnengehaald zijn.
+  (ongelezen en de nieuwste vijf), de **agents** die nu draaien (opencode,
+  claude, codex, …) met hun map en hoe lang, de machine (load, geheugen,
+  uptime en de schijf), en per repository de branch, het vuile werk en hoeveel
+  commits er nog niet gepusht of binnengehaald zijn. Geen takenlijst: wat er
+  loopt, niet wat er allemaal nog moet.
 - **Notities** — de map als boom, een markdown-voorbeeld ernaast, en alle
   `- [ ]`-taken uit alle notities in één lijst. Een taak afvinken schrijft
   alleen die regel terug; een notitie die buiten paneel veranderde wordt nooit
@@ -59,7 +61,7 @@ paneel je terminal (zie **Thema's**).
 | `r` | alles verversen, de post inbegrepen |
 | `1` / `D`, `2` / `N`, `3` / `W` | dashboard, notities, kanban |
 | `,` | thema kiezen |
-| `j` / `k`, wiel | omlaag / omhoog |
+| `j` / `k`, wiel | omlaag / omhoog (op het dashboard: door de agents) |
 
 **Notities**
 
@@ -113,9 +115,6 @@ kanban_note = kanban.md           # waar `a` op het bord zijn kaarten schrijft
 repo = sdrcrow
 repo = letterbox
 
-# een queue-bestand: <pad> :: <kop> :: <naam in het paneel>
-todo = sdrcrow/docs/internal/TODO.md :: Now :: SDRCrow
-
 # kanban-kolommen (2 tot 6), in deze volgorde
 column = todo:Te doen
 column = doing:Bezig
@@ -127,7 +126,7 @@ mail = true                       # post ophalen
 ```
 
 Zonder config kijkt paneel naar `sdrcrow`, `letterbox`, `sdrmagpie` en
-`peepin`, en naar `## Now` in SDRCrow's `docs/internal/TODO.md`. De editor is
+`peepin`. De editor is
 standaard `nano`; kies je `micro`, dan start paneel hem met
 `-colorscheme terminal`, zodat hij je terminalthema volgt. Een expliciete
 `-colorscheme` in `editor` wint.

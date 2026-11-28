@@ -1,18 +1,12 @@
 //! What the operator asked to look at, read from `~/.config/paneel/config.toml`.
 //!
 //! The format is deliberately the old one — one `key = value` per line, with
-//! `repo` and `todo` repeated — so an existing config keeps working. New keys
+//! `repo` repeated — so an existing config keeps working. New keys
 //! have defaults and never need to be written.
 
 use std::path::PathBuf;
 
 use crate::util;
-
-pub struct TodoSource {
-    pub path: PathBuf,
-    pub heading: String,
-    pub name: String,
-}
 
 #[derive(Clone)]
 pub struct Column {
@@ -23,7 +17,6 @@ pub struct Column {
 pub struct Config {
     pub notes: PathBuf,
     pub repos: Vec<PathBuf>,
-    pub todos: Vec<TodoSource>,
     pub theme: String,
     pub mail: bool,
     pub editor: String,
@@ -43,22 +36,12 @@ impl Default for Config {
                 repos.push(path);
             }
         }
-        let mut todos = Vec::new();
-        let todo = home.join("sdrcrow/docs/internal/TODO.md");
-        if todo.is_file() {
-            todos.push(TodoSource {
-                path: todo,
-                heading: "Now".to_string(),
-                name: "SDRCrow".to_string(),
-            });
-        }
         // The operator asked for nano as the one default; a line
         // `editor = …` in the config is the only thing that changes it.
         let editor = "nano".to_string();
         Self {
             notes: util::documents_dir().join("notities"),
             repos,
-            todos,
             theme: "terminal".to_string(),
             mail: true,
             editor,
@@ -105,7 +88,6 @@ impl Config {
     /// a typo in one line must not take the screen down.
     pub fn apply(&mut self, text: &str) {
         let mut repos = Vec::new();
-        let mut todos = Vec::new();
         let mut columns = Vec::new();
         for line in text.lines() {
             let line = line.trim();
@@ -126,23 +108,6 @@ impl Config {
                 "hide_done" => self.hide_done = truthy(value),
                 "hide_done_kanban" => self.hide_done_kanban = truthy(value),
                 "repo" => repos.push(util::expand(value)),
-                "todo" => {
-                    let (file, rest) = value.split_once("::").unwrap_or((value, ""));
-                    let (heading, name) = rest.split_once("::").unwrap_or((rest, ""));
-                    todos.push(TodoSource {
-                        path: util::expand(file.trim()),
-                        heading: if heading.trim().is_empty() {
-                            "Now".to_string()
-                        } else {
-                            heading.trim().to_string()
-                        },
-                        name: if name.trim().is_empty() {
-                            "taken".to_string()
-                        } else {
-                            name.trim().to_string()
-                        },
-                    });
-                }
                 "column" => {
                     let (id, title) = value.split_once(':').unwrap_or((value, value));
                     if !id.trim().is_empty() {
@@ -161,9 +126,6 @@ impl Config {
         }
         if !repos.is_empty() {
             self.repos = repos;
-        }
-        if !todos.is_empty() {
-            self.todos = todos;
         }
         if !columns.is_empty() {
             self.columns = columns;
@@ -245,14 +207,11 @@ mod tests {
         cfg.apply(
             "theme = tokyo-night\n\
              notes = ~/notities\n\
-             repo = sdrcrow\n\
-             todo = sdrcrow/docs/internal/TODO.md :: Now :: SDRCrow\n",
+             repo = sdrcrow\n",
         );
         assert_eq!(cfg.theme, "tokyo-night");
         assert!(cfg.notes.ends_with("notities"));
         assert_eq!(cfg.repos.len(), 1);
-        assert_eq!(cfg.todos.len(), 1);
-        assert_eq!(cfg.todos[0].heading, "Now");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! The dashboard: today, the post, the machine, the queue, the repositories.
+//! The dashboard: today, the post, the agents, the repositories, the machine.
 
 use ratatui::layout::Constraint;
 use ratatui::style::{Modifier, Style};
@@ -18,17 +18,17 @@ pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
             area,
             &[
                 Constraint::Length(9),
-                Constraint::Min(6),
-                Constraint::Length(7),
+                Constraint::Min(9),
+                Constraint::Length(5),
             ],
         )
     } else {
         rows(area, &[Constraint::Length(9), Constraint::Min(7)])
     };
 
-    // The clock is the one thing read from a metre away, so it gets the room
-    // the machine used to take at the top; the machine moved to the bottom
-    // right, where the disk panel was.
+    // The clock and the post at the top; what the agents are doing and the
+    // repositories under them; the machine along the bottom. No task list:
+    // this screen is an overview, not a workload.
     let top_parts: Vec<Constraint> = if area.width >= 100 {
         vec![Constraint::Length(52), Constraint::Min(36)]
     } else if area.width >= 76 {
@@ -41,13 +41,11 @@ pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     post(f, app, top[1]);
 
     let middle = columns(rows[1], &[Constraint::Percentage(58), Constraint::Min(28)]);
-    queue(f, app, middle[0]);
+    agents(f, app, middle[0]);
     repos(f, app, middle[1]);
 
     if tall {
-        let bottom = columns(rows[2], &[Constraint::Percentage(58), Constraint::Min(28)]);
-        waiting(f, app, bottom[0]);
-        machine(f, app, bottom[1]);
+        machine(f, app, rows[2]);
     }
 }
 
@@ -155,23 +153,47 @@ fn post(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
 fn machine(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let title = format!("machine · up {}", app.data.system.uptime);
     let inner = panel(f, area, &title, false, &app.theme);
-    let mut lines = vec![
-        field(&app.theme, "load", &app.data.system.load),
-        field(&app.theme, "geheugen", &app.data.system.memory),
-    ];
-    if app.data.disks.is_empty() {
-        lines.push(Line::from(Span::styled("geen schijven", app.theme.faint())));
-    } else {
-        lines.push(Line::default());
-        let room = (inner.height as usize).saturating_sub(3);
-        for disk in app.data.disks.iter().take(room) {
-            lines.push(machine_disk(app, disk, inner.width as usize));
+    let style = Style::default().bg(app.theme.base);
+    if inner.width >= 86 {
+        let cols = columns(
+            inner,
+            &[
+                Constraint::Length(24),
+                Constraint::Length(27),
+                Constraint::Min(20),
+            ],
+        );
+        f.render_widget(
+            Paragraph::new(field(&app.theme, "load", &app.data.system.load)).style(style),
+            cols[0],
+        );
+        f.render_widget(
+            Paragraph::new(field(&app.theme, "geheugen", &app.data.system.memory)).style(style),
+            cols[1],
+        );
+        let mut lines = Vec::new();
+        if app.data.disks.is_empty() {
+            lines.push(Line::from(Span::styled("geen schijven", app.theme.faint())));
         }
+        for disk in app.data.disks.iter().take(inner.height as usize) {
+            lines.push(machine_disk(app, disk, cols[2].width as usize));
+        }
+        f.render_widget(Paragraph::new(lines).style(style), cols[2]);
+    } else {
+        let mut lines = vec![
+            field(&app.theme, "load", &app.data.system.load),
+            field(&app.theme, "geheugen", &app.data.system.memory),
+        ];
+        if app.data.disks.is_empty() {
+            lines.push(Line::from(Span::styled("geen schijven", app.theme.faint())));
+        } else {
+            let room = (inner.height as usize).saturating_sub(2);
+            for disk in app.data.disks.iter().take(room) {
+                lines.push(machine_disk(app, disk, inner.width as usize));
+            }
+        }
+        f.render_widget(Paragraph::new(lines).style(style), inner);
     }
-    f.render_widget(
-        Paragraph::new(lines).style(Style::default().bg(app.theme.base)),
-        inner,
-    );
 }
 
 fn machine_disk(app: &App, disk: &Disk, width: usize) -> Line<'static> {
@@ -217,58 +239,54 @@ fn field(theme: &crate::theme::Theme, label: &str, value: &str) -> Line<'static>
     ])
 }
 
-fn queue(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
-    let title = format!(
-        "wat er loopt · {} · {} open{}",
-        app.data.todo_names,
-        app.data.todos.len(),
-        if app.data.waiting.is_empty() {
-            String::new()
-        } else {
-            format!(", {} wachten", app.data.waiting.len())
-        }
-    );
+fn agents(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
+    let title = format!("agents · {} actief", app.data.agents.len());
     let inner = panel(f, area, &title, false, &app.theme);
-    if app.data.todos.is_empty() {
-        message(
-            f,
-            inner,
-            app,
-            "niets in de queue",
-            Style::default().fg(app.theme.green),
-        );
+    if app.data.agents.is_empty() {
+        message(f, inner, app, "geen agents actief", app.theme.faint());
         return;
     }
     let height = inner.height as usize;
-    let selected = app.queue_scroll;
-    let top = if selected >= height {
-        selected + 1 - height
+    let top = if app.agent_scroll >= height {
+        app.agent_scroll + 1 - height
     } else {
         0
     };
+    let width = inner.width as usize;
+    let name_width = 10.min(width.saturating_sub(12));
+    let age_width = 8;
+    let dir_width = width.saturating_sub(name_width + age_width + 4);
     let mut lines = Vec::new();
-    for (index, task) in app.data.todos.iter().enumerate().skip(top).take(height) {
-        let style = if index == selected {
-            app.theme.selected()
-        } else {
-            Style::default().fg(app.theme.text)
-        };
+    for (index, agent) in app.data.agents.iter().enumerate().skip(top).take(height) {
+        let selected = index == app.agent_scroll;
         let mut spans = vec![
+            Span::styled("● ", Style::default().fg(app.theme.green)),
             Span::styled(
-                if index == selected { "▸ " } else { "  " },
-                if index == selected {
-                    app.theme.select(app.theme.accent())
-                } else {
-                    app.theme.accent()
-                },
+                format!(
+                    "{:<name_width$}",
+                    util::shorten(&agent.name, name_width),
+                    name_width = name_width
+                ),
+                Style::default()
+                    .fg(app.theme.accent)
+                    .add_modifier(Modifier::BOLD),
             ),
+            Span::raw(" "),
             Span::styled(
-                util::shorten(&task.text, inner.width.saturating_sub(3) as usize),
-                style,
+                format!(
+                    "{:<dir_width$}",
+                    util::shorten(&agent.dir, dir_width),
+                    dir_width = dir_width
+                ),
+                app.theme.muted(),
             ),
+            Span::styled(format!("{:>age_width$}", agent.elapsed), app.theme.faint()),
         ];
-        if index == selected {
-            fill_row(&mut spans, inner.width as usize, &app.theme);
+        if selected {
+            for span in &mut spans {
+                span.style = app.theme.select(span.style);
+            }
+            fill_row(&mut spans, width, &app.theme);
         }
         lines.push(Line::from(spans));
     }
@@ -354,42 +372,4 @@ fn repo_head(app: &App, repo: &Repo, width: usize) -> Line<'static> {
         spans.push(Span::styled(" schoon", app.theme.faint()));
     }
     Line::from(spans)
-}
-
-fn waiting(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
-    let title = format!(
-        "wacht op iemand · {} · {}",
-        app.data.waiting.len(),
-        app.data.todo_names
-    );
-    let inner = panel(f, area, &title, false, &app.theme);
-    if app.data.waiting.is_empty() {
-        message(
-            f,
-            inner,
-            app,
-            "niemand — alles ligt bij jou",
-            Style::default().fg(app.theme.green),
-        );
-        return;
-    }
-    let lines: Vec<Line> = app
-        .data
-        .waiting
-        .iter()
-        .take(inner.height as usize)
-        .map(|task| {
-            Line::from(vec![
-                Span::styled("· ", app.theme.faint()),
-                Span::styled(
-                    util::shorten(&task.text, inner.width.saturating_sub(3) as usize),
-                    app.theme.muted(),
-                ),
-            ])
-        })
-        .collect();
-    f.render_widget(
-        Paragraph::new(lines).style(Style::default().bg(app.theme.base)),
-        inner,
-    );
 }

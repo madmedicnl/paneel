@@ -140,7 +140,7 @@ fn keybar(f: &mut Frame, app: &App, area: Rect) {
     let keys: &[(&str, &str)] = match app.mode {
         Mode::Dashboard => &[
             ("Esc/?", "toetsen"),
-            ("j/k", "taken"),
+            ("j/k", "agents"),
             ("e", "post"),
             ("r", "ververs"),
         ],
@@ -228,7 +228,7 @@ fn help(f: &mut Frame, app: &App) {
         help_line(t, "e", "notitie bewerken"),
         Line::default(),
         help_section(t, "dashboard"),
-        help_line(t, "j / k", "door de queue"),
+        help_line(t, "j / k", "door de agents"),
         help_line(t, "e / Enter", "letterbox openen"),
     ];
     let height = (lines.len() as u16 + 2)
