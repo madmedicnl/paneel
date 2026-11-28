@@ -55,6 +55,7 @@ struct Args {
     select: Option<String>,
     demo: bool,
     ansi: bool,
+    keys: bool,
     mail: bool,
     settings: bool,
     help: bool,
@@ -72,6 +73,7 @@ impl Args {
             select: None,
             demo: false,
             ansi: false,
+            keys: false,
             mail: false,
             settings: false,
             help: false,
@@ -84,6 +86,7 @@ impl Args {
                 "--mail" => args.mail = true,
                 "--demo" => args.demo = true,
                 "--ansi" => args.ansi = true,
+                "--keys" => args.keys = true,
                 "--settings" => args.settings = true,
                 "--themes" => args.themes = true,
                 "-h" | "--help" => args.help = true,
@@ -160,6 +163,10 @@ fn main() -> Result<()> {
         if args.mail {
             app.mail = data::mail::fetch();
             app.mail_age = Some(std::time::Duration::ZERO);
+        }
+        if args.keys {
+            app.help = true;
+            app.help_scroll = 0;
         }
         if args.settings {
             app.settings = Some(
@@ -275,7 +282,22 @@ fn run_editor(editor: &str, path: &std::path::Path) -> Result<()> {
     let mut parts = editor.split_whitespace();
     let program = parts.next().unwrap_or("micro");
     let args: Vec<&str> = parts.collect();
-    let status = Command::new(program).args(&args).arg(path).status()?;
+    let name = std::path::Path::new(program)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
+    let is_micro = name == "micro" || name.starts_with("micro.");
+    let has_theme = args
+        .iter()
+        .any(|arg| arg == &"-colorscheme" || arg.starts_with("-colorscheme="));
+    let mut command = Command::new(program);
+    // Micro has its own dark default; in paneel it follows the terminal the
+    // same way the interface does. An explicit `-colorscheme` in the config
+    // wins, so an operator who wants another theme can say so.
+    if is_micro && !has_theme {
+        command.args(["-colorscheme", "terminal"]);
+    }
+    let status = command.args(&args).arg(path).status()?;
     if !status.success() {
         anyhow::bail!("{program} stopte met {status}");
     }

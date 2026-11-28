@@ -50,11 +50,11 @@ paneel je terminal (zie **Thema's**).
 
 | Toets | Wat |
 |---|---|
-| `q` / `Esc` | stoppen (Esc gaat eerst terug naar het dashboard) |
+| `q` | stoppen |
+| `Esc` of `?` | de toetsen van dit scherm (Esc sluit ze ook) |
 | `r` | alles verversen, de post inbegrepen |
 | `1` / `D`, `2` / `N`, `3` / `W` | dashboard, notities, kanban |
 | `,` | thema kiezen |
-| `?` | de toetsen van dit scherm |
 | `j` / `k`, wiel | omlaag / omhoog |
 
 **Notities**
@@ -64,7 +64,7 @@ paneel je terminal (zie **Thema's**).
 | `Tab` | volgend paneel (boom → taken → voorbeeld) |
 | `Enter` | map in- of uitklappen, notitie openen, taak naar zijn notitie |
 | `Space` | taak afvinken (in het takenpaneel) |
-| `e` | de notitie in `$EDITOR` |
+| `e` | de notitie in nano (of je eigen `editor`) |
 | `c` | nieuwe notitie |
 | `T` | de dagelijkse notitie (`journal/YYYY-MM-DD.md`) |
 | `/` | zoeken op naam |
@@ -101,7 +101,7 @@ aangemaakt zodra je de eerste notitie maakt.
 ```toml
 theme = terminal                  # volgt je terminal; of `paneel --themes`
 notes = ~/Documenten/notities
-editor = micro                    # of $VISUAL / $EDITOR
+editor = nano                     # de standaard; `micro` kan ook
 
 # een repository (pad ten opzichte van je home)
 repo = sdrcrow
@@ -121,7 +121,10 @@ mail = true                       # post ophalen
 ```
 
 Zonder config kijkt paneel naar `sdrcrow`, `letterbox`, `sdrmagpie` en
-`peepin`, en naar `## Now` in SDRCrow's `docs/internal/TODO.md`.
+`peepin`, en naar `## Now` in SDRCrow's `docs/internal/TODO.md`. De editor is
+standaard `nano`; kies je `micro`, dan start paneel hem met
+`-colorscheme terminal`, zodat hij je terminalthema volgt. Een expliciete
+`-colorscheme` in `editor` wint.
 
 ## Een scherm naar de uitvoer
 

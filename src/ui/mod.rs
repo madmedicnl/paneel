@@ -139,26 +139,26 @@ fn keybar(f: &mut Frame, app: &App, area: Rect) {
 
     let keys: &[(&str, &str)] = match app.mode {
         Mode::Dashboard => &[
+            ("Esc/?", "toetsen"),
             ("j/k", "taken"),
             ("e", "post"),
             ("r", "ververs"),
-            ("?", "toetsen"),
         ],
         Mode::Notes => &[
+            ("Esc/?", "toetsen"),
             ("Tab", "paneel"),
             ("Space", "taak"),
             ("e", "bewerk"),
             ("c", "nieuw"),
             ("/", "zoek"),
             ("H", "klaar"),
-            ("?", "toetsen"),
         ],
         Mode::Kanban => &[
+            ("Esc/?", "toetsen"),
             ("h/l", "kolom"),
             ("H/L", "verplaats"),
             ("o", "klaar"),
             ("e", "bewerk"),
-            ("?", "toetsen"),
         ],
     };
     for (key, label) in keys {
@@ -193,53 +193,73 @@ fn width_of(text: &str) -> usize {
 }
 
 fn help(f: &mut Frame, app: &App) {
-    let area = centered(f.area(), 66, 24);
+    let area = centered(f.area(), 72, 26);
     f.render_widget(Clear, area);
     let inner = panel(
         f,
         area,
-        &format!("toetsen · {}", app.theme.name),
+        "toetsen · Esc sluit · j/k scrolt",
         true,
         &app.theme,
     );
+    let t = &app.theme;
     let lines = vec![
-        help_line(&app.theme, "q / Esc", "stoppen"),
-        help_line(&app.theme, "r", "alles verversen (ook de post)"),
-        help_line(&app.theme, "1 / D", "dashboard"),
-        help_line(&app.theme, "2 / N", "notities"),
-        help_line(&app.theme, "3 / W", "kanban"),
+        help_section(t, "algemeen"),
+        help_line(t, "q", "stoppen"),
+        help_line(t, "1 / D", "dashboard"),
+        help_line(t, "2 / N", "notities"),
+        help_line(t, "3 / W", "kanban"),
+        help_line(t, ",", "thema kiezen"),
+        help_line(t, "r", "alles verversen (ook de post)"),
+        help_line(t, "Esc / ?", "deze toetsen"),
+        help_line(t, "j / k, ↑/↓, wiel", "door het paneel"),
+        help_line(t, "g / G", "naar boven / onder"),
         Line::default(),
-        help_line(&app.theme, "j / k", "omlaag / omhoog"),
-        help_line(&app.theme, "Tab", "volgend paneel (notities)"),
-        help_line(&app.theme, "Enter", "openen of map in-/uitklappen"),
-        help_line(&app.theme, "Space", "taak afvinken (takenpaneel)"),
-        help_line(&app.theme, "e", "notitie in $EDITOR"),
-        help_line(&app.theme, "c", "nieuwe notitie"),
-        help_line(&app.theme, "T", "dagelijkse notitie"),
-        help_line(&app.theme, "/", "zoeken op naam"),
-        help_line(&app.theme, "H", "klare taken verbergen"),
+        help_section(t, "notities"),
+        help_line(t, "Tab / Shift+Tab", "volgend / vorig paneel"),
+        help_line(t, "Enter", "map open/dicht, notitie lezen"),
+        help_line(t, "Space", "taak afvinken (takenpaneel)"),
+        help_line(t, "e", "notitie in de editor (nano)"),
+        help_line(t, "c", "nieuwe notitie"),
+        help_line(t, "T", "dagelijkse notitie"),
+        help_line(t, "/", "zoeken op naam"),
+        help_line(t, "H", "klare taken verbergen"),
+        help_line(t, "PgUp / PgDn", "door het voorbeeld"),
         Line::default(),
-        help_line(&app.theme, "h / l", "kolom (kanban)"),
-        help_line(&app.theme, "H / L", "kaart naar vorige/volgende kolom"),
-        help_line(&app.theme, "o", "klare kaarten verbergen"),
+        help_section(t, "kanban"),
+        help_line(t, "h / l", "kolom"),
+        help_line(t, "j / k", "kaart"),
+        help_line(t, "H / L", "kaart verplaatsen"),
+        help_line(t, "Space", "kaart afvinken"),
+        help_line(t, "o", "klare kaarten verbergen"),
+        help_line(t, "e", "notitie bewerken"),
         Line::default(),
-        Line::from(Span::styled(
-            "? of Esc sluit dit venster",
-            app.theme.faint(),
-        )),
+        help_section(t, "dashboard"),
+        help_line(t, "j / k", "door de queue"),
+        help_line(t, "e / Enter", "letterbox openen"),
     ];
     f.render_widget(
         Paragraph::new(lines)
             .style(Style::default().bg(app.theme.mantle))
-            .wrap(Wrap { trim: false }),
+            .wrap(Wrap { trim: false })
+            .scroll((app.help_scroll.min(u16::MAX as usize) as u16, 0)),
         inner,
     );
 }
 
+fn help_section(theme: &Theme, title: &str) -> Line<'static> {
+    Line::from(Span::styled(
+        title.to_uppercase(),
+        Style::default()
+            .fg(theme.accent2)
+            .add_modifier(Modifier::BOLD),
+    ))
+}
+
 fn help_line(theme: &Theme, key: &str, text: &str) -> Line<'static> {
     Line::from(vec![
-        Span::styled(format!(" {key:<8}"), Style::default().fg(theme.peach)),
-        Span::styled(format!(" {text}"), theme.muted()),
+        Span::styled(format!(" {key:<16}"), Style::default().fg(theme.peach)),
+        Span::styled(text.to_string(), theme.muted()),
     ])
 }
 

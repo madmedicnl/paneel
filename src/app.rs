@@ -81,6 +81,7 @@ pub struct App {
     pub input: Option<Input>,
     pub help: bool,
     pub settings: Option<usize>,
+    pub help_scroll: usize,
     pub status: String,
     pub quit: bool,
     pub mail_age: Option<Duration>,
@@ -232,6 +233,7 @@ impl App {
             input: None,
             help: false,
             settings: None,
+            help_scroll: 0,
             status: String::new(),
             quit: false,
             mail_age: None,
@@ -484,6 +486,7 @@ impl App {
             }
             KeyCode::Char('?') => {
                 self.help = true;
+                self.help_scroll = 0;
                 return;
             }
             KeyCode::Char('r') => {
@@ -513,11 +516,8 @@ impl App {
                 return;
             }
             KeyCode::Esc => {
-                if self.mode == Mode::Dashboard {
-                    self.quit = true;
-                } else {
-                    self.mode = Mode::Dashboard;
-                }
+                self.help = true;
+                self.help_scroll = 0;
                 return;
             }
             _ => {}

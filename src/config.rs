@@ -51,9 +51,9 @@ impl Default for Config {
                 name: "SDRCrow".to_string(),
             });
         }
-        let editor = std::env::var("VISUAL")
-            .or_else(|_| std::env::var("EDITOR"))
-            .unwrap_or_else(|_| "micro".to_string());
+        // The operator asked for nano as the one default; a line
+        // `editor = …` in the config is the only thing that changes it.
+        let editor = "nano".to_string();
         Self {
             notes: util::documents_dir().join("notities"),
             repos,
@@ -243,6 +243,11 @@ mod tests {
         let mut cfg = Config::default();
         cfg.apply("this is not a setting\ntheme = nord\n");
         assert_eq!(cfg.theme, "nord");
+    }
+
+    #[test]
+    fn nano_is_the_default_editor() {
+        assert_eq!(Config::default().editor, "nano");
     }
 
     #[test]
