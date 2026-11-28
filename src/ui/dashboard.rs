@@ -13,13 +13,17 @@ use crate::util;
 
 pub fn draw(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
     let tall = area.height >= 23;
+    // One line per mounted disk, up to five; the machine block grows with
+    // them instead of hiding the rest.
+    let disk_rows = app.data.disks.len().clamp(1, 5) as u16;
+    let machine_height = disk_rows + 2;
     let rows = if tall {
         rows(
             area,
             &[
                 Constraint::Length(9),
-                Constraint::Min(9),
-                Constraint::Length(5),
+                Constraint::Min(7),
+                Constraint::Length(machine_height),
             ],
         )
     } else {
