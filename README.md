@@ -47,12 +47,13 @@ paneel je terminal (zie **Thema's**).
   blokkeert. `e` opent `lb` zelf; bij terugkomst wordt de telling ververst.
 - **Thema's** — standaard volgt paneel je terminal: geen eigen achtergrond,
   geen eigen RGB, maar de ANSI-kleuren en omgekeerde selectie van je thema.
-  Daarnaast elf vaste palettes (RAL 6012 · 3003 · 1018, Catppuccin ×3, Tokyo
+  Daarnaast elf vaste palettes (Kugelwagen, Catppuccin ×3, Tokyo
   Night, Gruvbox, Nord, Dracula, One Dark, Everforest, Solarized Light), live
-  te kiezen met `,` en bewaard in de configuratie. Het RAL-thema is gebouwd
+  te kiezen met `,` en bewaard in de configuratie. Het **Kugelwagen**-thema is gebouwd
   uit RAL 6012 `#303d3a`, RAL 3003 `#861a22` en RAL 1018 `#faca30`, met
   ivoorwit `#fffff0` en koolzwart `#1b1b1b`; waar tekstcontrast het vraagt zijn
-  het rood en groen een tint lichter.
+  het rood en groen een tint lichter. De schermachtergrond is `Reset`, zodat de
+  achtergrond van je terminal — en de opacity daarvan — zichtbaar blijft.
 - **Muis** — het wiel scrolt door het paneel waar je staat.
 
 ## Toetsen

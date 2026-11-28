@@ -33,7 +33,7 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color {
 /// The themes offered in the settings and on the command line.
 pub const THEMES: &[(&str, &str)] = &[
     ("terminal", "Terminal (volgt je thema)"),
-    ("ral", "RAL 6012 · 3003 · 1018"),
+    ("kugelwagen", "Kugelwagen"),
     ("catppuccin-mocha", "Catppuccin Mocha"),
     ("catppuccin-macchiato", "Catppuccin Macchiato"),
     ("catppuccin-frappe", "Catppuccin Frappé"),
@@ -164,12 +164,14 @@ fn terminal_theme() -> Theme {
 
 pub fn by_name(name: &str) -> Theme {
     match name.trim().to_ascii_lowercase().as_str() {
-        "ral" => Theme {
-            name: "ral",
+        "kugelwagen" => Theme {
+            name: "kugelwagen",
             // Koolzwart en ivoorwit dragen het scherm; RAL 6012 is het
             // paneelvlak, RAL 1018 het accent en RAL 3003 de alarmkleur.
-            base: rgb(0x1b, 0x1b, 0x1b),
-            mantle: rgb(0x12, 0x12, 0x12),
+            // Reset, not charcoal: the terminal's own background (kitty's
+            // opacity included) stays visible behind the panels.
+            base: Color::Reset,
+            mantle: Color::Reset,
             surface: rgb(0x30, 0x3d, 0x3a),
             overlay: rgb(0x6f, 0x6a, 0x5e),
             text: rgb(0xff, 0xff, 0xf0),
