@@ -94,12 +94,8 @@ fn tree(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
         if selected {
             // The selection is one row, not one word: paint the whole line.
             for span in &mut spans {
-                span.style = span.style.bg(app.theme.surface);
+                span.style = app.theme.select(span.style);
             }
-            spans[0].style = Style::default()
-                .bg(app.theme.surface)
-                .fg(app.theme.accent)
-                .add_modifier(Modifier::BOLD);
             fill_row(&mut spans, width, &app.theme);
         }
         lines.push(Line::from(spans));
@@ -144,28 +140,30 @@ fn tasks(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
             Span::styled(
                 if selected { "▌ " } else { "  " },
                 if selected {
-                    Style::default().fg(app.theme.accent).bg(app.theme.surface)
+                    app.theme.select(Style::default().fg(app.theme.accent))
                 } else {
                     Style::default().fg(app.theme.accent)
                 },
             ),
-            Span::styled(
-                if task.done { "☑ " } else { "☐ " },
-                Style::default().fg(if task.done {
+            Span::styled(if task.done { "☑ " } else { "☐ " }, {
+                let style = Style::default().fg(if task.done {
                     app.theme.green
                 } else {
                     app.theme.overlay
-                }),
-            ),
+                });
+                if selected {
+                    app.theme.select(style)
+                } else {
+                    style
+                }
+            }),
         ];
         let badge = task.due.map(|date| (date, due_style(app, task)));
         let badge_width = badge.map(|_| 7).unwrap_or(0);
         spans.push(Span::styled(
             util::shorten(&task.text, width.saturating_sub(4 + badge_width)),
             if selected {
-                text_style
-                    .bg(app.theme.surface)
-                    .add_modifier(Modifier::BOLD)
+                app.theme.select(text_style).add_modifier(Modifier::BOLD)
             } else {
                 text_style
             },
@@ -174,7 +172,7 @@ fn tasks(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
             spans.push(Span::styled(
                 format!(" {:>5}", date.format("%d/%m")),
                 if selected {
-                    style.bg(app.theme.surface)
+                    app.theme.select(style)
                 } else {
                     style
                 },

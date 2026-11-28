@@ -106,6 +106,7 @@
 <rect x="56.7" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="97.3" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="121.7" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
+<rect x="138.0" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="154.2" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="170.5" y="50.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <line x1="207.1" y1="50.0" x2="207.1" y2="67.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
@@ -124,7 +125,6 @@
 <rect x="64.8" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="72.9" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="121.7" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
-<rect x="129.8" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="138.0" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="154.2" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="162.3" y="67.0" width="8.1" height="17.0" fill="#cba6f7"/>
@@ -139,8 +139,10 @@
 <line x1="987.5" y1="67.0" x2="987.5" y2="84.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <line x1="20.1" y1="84.0" x2="20.1" y2="101.0" stroke="#313244" stroke-width="1.4" stroke-linecap="round"/>
 <rect x="40.4" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
+<rect x="56.7" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="72.9" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="97.3" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
+<rect x="121.7" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="138.0" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="154.2" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
 <rect x="170.5" y="84.0" width="8.1" height="17.0" fill="#cba6f7"/>
@@ -919,5 +921,5 @@
 <text x="511.9" y="691.9" fill="#a6adc8" xml:space="preserve">ververs  </text>
 <text x="585.1" y="691.9" fill="#cdd6f4" font-weight="700" xml:space="preserve"> ? </text>
 <text x="609.5" y="691.9" fill="#a6adc8" xml:space="preserve">toetsen  </text>
-<text x="829.0" y="691.9" fill="#6c7086" xml:space="preserve"> post 2 min · 15:58 </text>
+<text x="829.0" y="691.9" fill="#6c7086" xml:space="preserve"> post 2 min · 16:08 </text>
 </svg>

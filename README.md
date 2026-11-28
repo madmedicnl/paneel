@@ -8,6 +8,9 @@ Het ontwerp en de toetsen zijn geïnspireerd op
 [lazymark](https://github.com/MathiasDrizzy/lazymark) (MIT, Mathias Drizzy);
 de code is opnieuw in Rust geschreven.
 
+De schermafdrukken hieronder gebruiken Catppuccin Mocha; zonder keuze volgt
+paneel je terminal (zie **Thema's**).
+
 ![paneel: het dashboard](docs/dashboard.svg)
 
 ![paneel: notities en taken](docs/notes.svg)
@@ -35,7 +38,9 @@ de code is opnieuw in Rust geschreven.
 - **Post** — via `lb --summary` van letterbox: één IMAP-sessie per
   vijf minuten, op een eigen thread, zodat een trage server het scherm nooit
   blokkeert. `e` opent `lb` zelf; bij terugkomst wordt de telling ververst.
-- **Thema's** — tien palettes (Catppuccin ×3, Tokyo Night, Gruvbox, Nord,
+- **Thema's** — standaard volgt paneel je terminal: geen eigen achtergrond,
+  geen eigen RGB, maar de ANSI-kleuren en omgekeerde selectie van je thema.
+  Daarnaast tien vaste palettes (Catppuccin ×3, Tokyo Night, Gruvbox, Nord,
   Dracula, One Dark, Everforest, Solarized Light), live te kiezen met `,` en
   bewaard in de configuratie.
 - **Muis** — het wiel scrolt door het paneel waar je staat.
@@ -93,7 +98,7 @@ aangemaakt zodra je de eerste notitie maakt.
 `~/.config/paneel/config.toml`, één regel per ding. Alles is optioneel.
 
 ```toml
-theme = catppuccin-mocha          # zie `paneel --themes`
+theme = terminal                  # volgt je terminal; of `paneel --themes`
 notes = ~/Documenten/notities
 editor = micro                    # of $VISUAL / $EDITOR
 

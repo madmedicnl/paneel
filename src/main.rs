@@ -118,13 +118,15 @@ fn parse_size(value: &str) -> Option<(u16, u16)> {
 fn main() -> Result<()> {
     let args = Args::parse();
     if args.help {
-        print!("{USAGE}");
+        print_text(USAGE);
         return Ok(());
     }
     if args.themes {
+        let mut text = String::new();
         for (id, title) in theme::THEMES {
-            println!("{id:<24} {title}");
+            text.push_str(&format!("{id:<24} {title}\n"));
         }
+        print_text(&text);
         return Ok(());
     }
 
@@ -285,6 +287,7 @@ fn snapshot(app: &App, width: u16, height: u16, ansi: bool) -> Result<()> {
     let mut terminal = Terminal::new(backend)?;
     terminal.draw(|frame| ui::draw(frame, app))?;
     let buffer = terminal.backend().buffer();
+    let mut text = String::new();
     for y in 0..height {
         let mut line = String::new();
         for x in 0..width {
@@ -310,6 +313,9 @@ fn snapshot(app: &App, width: u16, height: u16, ansi: bool) -> Result<()> {
                     if cell.modifier.contains(Modifier::CROSSED_OUT) {
                         line.push_str("\x1b[9m");
                     }
+                    if cell.modifier.contains(Modifier::REVERSED) {
+                        line.push_str("\x1b[7m");
+                    }
                     line.push_str(cell.symbol());
                 } else {
                     line.push(' ');
@@ -321,9 +327,22 @@ fn snapshot(app: &App, width: u16, height: u16, ansi: bool) -> Result<()> {
         if ansi {
             line.push_str("\x1b[0m");
         }
-        println!("{}", line.trim_end());
+        text.push_str(line.trim_end());
+        text.push('\n');
     }
+    print_text(&text);
     Ok(())
+}
+
+/// Writing to a closed pipe (`paneel --snapshot | head`) is not an error
+/// worth a panic; it is the reader saying it has seen enough.
+fn print_text(text: &str) {
+    use std::io::Write;
+    if let Err(err) = std::io::stdout().write_all(text.as_bytes()) {
+        if err.kind() != std::io::ErrorKind::BrokenPipe {
+            eprintln!("paneel: {err}");
+        }
+    }
 }
 
 fn sgr(color: Color, foreground: bool) -> String {

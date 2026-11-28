@@ -32,6 +32,7 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color {
 
 /// The themes offered in the settings and on the command line.
 pub const THEMES: &[(&str, &str)] = &[
+    ("terminal", "Terminal (volgt je thema)"),
     ("catppuccin-mocha", "Catppuccin Mocha"),
     ("catppuccin-macchiato", "Catppuccin Macchiato"),
     ("catppuccin-frappe", "Catppuccin Frappé"),
@@ -70,6 +71,43 @@ impl Theme {
             .add_modifier(Modifier::BOLD)
     }
 
+    /// The background of a selected row: reverse video when the palette is
+    /// the terminal's own, the palette's surface otherwise.
+    pub fn selection_fill(&self) -> Style {
+        if self.follows_terminal() {
+            Style::default().add_modifier(Modifier::REVERSED)
+        } else {
+            Style::default().bg(self.surface)
+        }
+    }
+
+    /// A span inside a selected row. The terminal theme paints the whole row
+    /// in reverse and drops the semantic colour there, so a green checkbox or
+    /// a red date never lands on a background that makes it unreadable.
+    pub fn select(&self, style: Style) -> Style {
+        if self.follows_terminal() {
+            self.selected()
+        } else {
+            style.patch(self.selection_fill())
+        }
+    }
+
+    /// The active tab in the key bar.
+    pub fn active_tab(&self) -> Style {
+        if self.follows_terminal() {
+            Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD)
+        } else {
+            Style::default()
+                .bg(self.accent)
+                .fg(self.base)
+                .add_modifier(Modifier::BOLD)
+        }
+    }
+
+    fn follows_terminal(&self) -> bool {
+        self.name == "terminal"
+    }
+
     pub fn text_style(&self) -> Style {
         Style::default().fg(self.text)
     }
@@ -98,8 +136,45 @@ impl Theme {
     }
 }
 
+fn terminal_theme() -> Theme {
+    Theme {
+        name: "terminal",
+        base: Color::Reset,
+        mantle: Color::Reset,
+        surface: Color::Indexed(8),
+        overlay: Color::Indexed(8),
+        text: Color::Reset,
+        subtext: Color::Indexed(8),
+        accent: Color::Reset,
+        accent2: Color::Indexed(8),
+        green: Color::Indexed(2),
+        yellow: Color::Indexed(3),
+        red: Color::Indexed(1),
+        peach: Color::Indexed(3),
+        teal: Color::Indexed(6),
+        blue: Color::Indexed(6),
+    }
+}
+
 pub fn by_name(name: &str) -> Theme {
     match name.trim().to_ascii_lowercase().as_str() {
+        "catppuccin-mocha" => Theme {
+            name: "catppuccin-mocha",
+            base: rgb(0x1e, 0x1e, 0x2e),
+            mantle: rgb(0x18, 0x18, 0x25),
+            surface: rgb(0x31, 0x32, 0x44),
+            overlay: rgb(0x6c, 0x70, 0x86),
+            text: rgb(0xcd, 0xd6, 0xf4),
+            subtext: rgb(0xa6, 0xad, 0xc8),
+            accent: rgb(0xcb, 0xa6, 0xf7),
+            accent2: rgb(0x89, 0xb4, 0xfa),
+            green: rgb(0xa6, 0xe3, 0xa1),
+            yellow: rgb(0xf9, 0xe2, 0xaf),
+            red: rgb(0xf3, 0x8b, 0xa8),
+            peach: rgb(0xfa, 0xb3, 0x87),
+            teal: rgb(0x94, 0xe2, 0xd5),
+            blue: rgb(0x89, 0xb4, 0xfa),
+        },
         "catppuccin-macchiato" => Theme {
             name: "catppuccin-macchiato",
             base: rgb(0x24, 0x27, 0x3a),
@@ -253,22 +328,6 @@ pub fn by_name(name: &str) -> Theme {
             teal: rgb(0x2a, 0xa1, 0x98),
             blue: rgb(0x26, 0x8b, 0xd2),
         },
-        _ => Theme {
-            name: "catppuccin-mocha",
-            base: rgb(0x1e, 0x1e, 0x2e),
-            mantle: rgb(0x18, 0x18, 0x25),
-            surface: rgb(0x31, 0x32, 0x44),
-            overlay: rgb(0x6c, 0x70, 0x86),
-            text: rgb(0xcd, 0xd6, 0xf4),
-            subtext: rgb(0xa6, 0xad, 0xc8),
-            accent: rgb(0xcb, 0xa6, 0xf7),
-            accent2: rgb(0x89, 0xb4, 0xfa),
-            green: rgb(0xa6, 0xe3, 0xa1),
-            yellow: rgb(0xf9, 0xe2, 0xaf),
-            red: rgb(0xf3, 0x8b, 0xa8),
-            peach: rgb(0xfa, 0xb3, 0x87),
-            teal: rgb(0x94, 0xe2, 0xd5),
-            blue: rgb(0x89, 0xb4, 0xfa),
-        },
+        _ => terminal_theme(),
     }
 }

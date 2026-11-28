@@ -76,10 +76,7 @@ fn column(f: &mut Frame, app: &App, index: usize, area: ratatui::layout::Rect) {
 
 fn card_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'static> {
     let style = if selected {
-        Style::default()
-            .bg(app.theme.surface)
-            .fg(app.theme.text)
-            .add_modifier(Modifier::BOLD)
+        app.theme.selected()
     } else if task.done {
         Style::default()
             .fg(app.theme.overlay)
@@ -91,7 +88,7 @@ fn card_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'stat
         Span::styled(
             if selected { "▌ " } else { "  " },
             if selected {
-                Style::default().fg(app.theme.accent).bg(app.theme.surface)
+                app.theme.select(Style::default().fg(app.theme.accent))
             } else {
                 Style::default().fg(app.theme.accent)
             },
@@ -138,7 +135,7 @@ fn meta_line(app: &App, task: &Task, selected: bool, width: usize) -> Line<'stat
     }
     if selected {
         for span in &mut spans {
-            span.style = span.style.bg(app.theme.surface);
+            span.style = app.theme.select(span.style);
         }
         fill_row(&mut spans, width, &app.theme);
     }

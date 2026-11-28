@@ -116,10 +116,7 @@ fn keybar(f: &mut Frame, app: &App, area: Rect) {
         let chip = format!(" {} ", index + 1);
         let label = format!("{title} ");
         let chip_style = if active {
-            Style::default()
-                .bg(theme.accent)
-                .fg(theme.base)
-                .add_modifier(Modifier::BOLD)
+            theme.active_tab()
         } else {
             theme.key()
         };
@@ -280,10 +277,7 @@ fn settings_box(f: &mut Frame, app: &App, selected: usize) {
         let current = *id == app.theme.name;
         let picked = index == selected;
         let base = if picked {
-            Style::default()
-                .bg(app.theme.surface)
-                .fg(app.theme.text)
-                .add_modifier(Modifier::BOLD)
+            app.theme.selected()
         } else if current {
             app.theme.accent()
         } else {
@@ -377,7 +371,7 @@ pub fn fill_row(spans: &mut Vec<Span<'static>>, width: usize, theme: &Theme) {
     if used < width {
         spans.push(Span::styled(
             " ".repeat(width - used),
-            Style::default().bg(theme.surface),
+            theme.selection_fill(),
         ));
     }
 }

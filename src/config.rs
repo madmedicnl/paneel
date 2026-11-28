@@ -58,7 +58,7 @@ impl Default for Config {
             notes: util::documents_dir().join("notities"),
             repos,
             todos,
-            theme: "catppuccin-mocha".to_string(),
+            theme: "terminal".to_string(),
             mail: true,
             editor,
             hide_done: false,

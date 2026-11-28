@@ -34,8 +34,10 @@ BASIC_BG = {
 
 
 def xterm256(n):
-    if n < 16:
+    if n < 8:
         return BASIC.get(30 + n, "#888888")
+    if n < 16:
+        return BASIC.get(90 + n - 8, "#888888")
     if n < 232:
         n -= 16
         r, g, b = n // 36, (n % 36) // 6, n % 6
@@ -48,7 +50,7 @@ def xterm256(n):
 def parse(data):
     rows, row = [], []
     fg = bg = None
-    bold = italic = underline = strike = False
+    bold = italic = underline = strike = reverse = False
     i = 0
     while i < len(data):
         if data[i] == "\x1b":
@@ -62,7 +64,7 @@ def parse(data):
                 p = params[j]
                 if p == 0:
                     fg = bg = None
-                    bold = italic = underline = strike = False
+                    bold = italic = underline = strike = reverse = False
                 elif p == 1:
                     bold = True
                 elif p == 3:
@@ -71,6 +73,10 @@ def parse(data):
                     underline = True
                 elif p == 9:
                     strike = True
+                elif p == 7:
+                    reverse = True
+                elif p == 27:
+                    reverse = False
                 elif p == 22:
                     bold = False
                 elif p == 23:
@@ -107,7 +113,7 @@ def parse(data):
             rows.append(row)
             row = []
         elif ch != "\r":
-            row.append((ch, fg, bg, bold, italic, underline, strike))
+            row.append((ch, fg, bg, bold, italic, underline, strike, reverse))
         i += 1
     if row:
         rows.append(row)
@@ -151,16 +157,22 @@ def svg(rows, base, default_fg, cell_w=8.13, cell_h=17.0, font=13.5, pad=16):
     )
     out.append(f'<rect width="{width:.0f}" height="{height:.0f}" rx="10" fill="{base}"/>')
 
+    def colours(cell):
+        _, fg, bg, _b, _i, _u, _s, reverse = cell
+        if reverse:
+            return (bg or base), (fg or default_fg)
+        return (fg or default_fg), (bg or base)
+
     # Backgrounds: one rectangle per run of the same colour.
     for y, row in enumerate(rows):
         x = 0
         while x < len(row):
-            bg = row[x][2]
+            _, bg = colours(row[x])
             if not bg or bg == base:
                 x += 1
                 continue
             end = x + 1
-            while end < len(row) and row[end][2] == bg:
+            while end < len(row) and colours(row[end])[1] == bg:
                 end += 1
             out.append(
                 f'<rect x="{pad + x * cell_w:.1f}" y="{pad + y * cell_h:.1f}" '
@@ -183,9 +195,9 @@ def svg(rows, base, default_fg, cell_w=8.13, cell_h=17.0, font=13.5, pad=16):
         middle = top + cell_h / 2
         x = 0
         while x < len(row):
-            ch, fg, _, bold, italic, underline, strike = row[x]
+            ch, _, _, bold, italic, underline, strike, _ = row[x]
             left = pad + x * cell_w
-            colour = fg or default_fg
+            colour, _ = colours(row[x])
             if ch in blocks:
                 if ch == "█":
                     out.append(
@@ -273,7 +285,9 @@ def svg(rows, base, default_fg, cell_w=8.13, cell_h=17.0, font=13.5, pad=16):
                 nxt = row[end]
                 if nxt[0] in box or nxt[0] in blocks:
                     break
-                if (nxt[1], nxt[3], nxt[4], nxt[5], nxt[6]) != (fg, bold, italic, underline, strike):
+                if (nxt[1], nxt[3], nxt[4], nxt[5], nxt[6], nxt[7]) != (
+                    row[x][1], bold, italic, underline, strike, row[x][7]
+                ):
                     break
                 end += 1
             text = "".join(cell[0] for cell in row[x:end])
@@ -308,14 +322,16 @@ def main():
     parser.add_argument("--theme", default="catppuccin-mocha")
     parser.add_argument("--select", default=None)
     parser.add_argument("--demo", action="store_true")
+    parser.add_argument("--base", default=None)
+    parser.add_argument("--fg", default=None)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
     rows = parse(run(args.binary, args))
     if not rows:
         raise SystemExit("geen scherm ontvangen")
-    base = most_common((cell[2] for row in rows for cell in row), "#1e1e2e")
-    default_fg = most_common((cell[1] for row in rows for cell in row), "#cdd6f4")
+    base = args.base or most_common((cell[2] for row in rows for cell in row), "#1e1e2e")
+    default_fg = args.fg or most_common((cell[1] for row in rows for cell in row), "#cdd6f4")
     picture = svg(rows, base, default_fg)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(picture)

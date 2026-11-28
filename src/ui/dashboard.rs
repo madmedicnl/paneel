@@ -224,7 +224,7 @@ fn queue(f: &mut Frame, app: &App, area: ratatui::layout::Rect) {
             Span::styled(
                 if index == selected { "▸ " } else { "  " },
                 if index == selected {
-                    app.theme.accent().bg(app.theme.surface)
+                    app.theme.select(app.theme.accent())
                 } else {
                     app.theme.accent()
                 },
