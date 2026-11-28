@@ -33,6 +33,7 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color {
 /// The themes offered in the settings and on the command line.
 pub const THEMES: &[(&str, &str)] = &[
     ("terminal", "Terminal (volgt je thema)"),
+    ("ral", "RAL 6012 · 3003 · 1018"),
     ("catppuccin-mocha", "Catppuccin Mocha"),
     ("catppuccin-macchiato", "Catppuccin Macchiato"),
     ("catppuccin-frappe", "Catppuccin Frappé"),
@@ -163,6 +164,25 @@ fn terminal_theme() -> Theme {
 
 pub fn by_name(name: &str) -> Theme {
     match name.trim().to_ascii_lowercase().as_str() {
+        "ral" => Theme {
+            name: "ral",
+            // Koolzwart en ivoorwit dragen het scherm; RAL 6012 is het
+            // paneelvlak, RAL 1018 het accent en RAL 3003 de alarmkleur.
+            base: rgb(0x1b, 0x1b, 0x1b),
+            mantle: rgb(0x12, 0x12, 0x12),
+            surface: rgb(0x30, 0x3d, 0x3a),
+            overlay: rgb(0x6f, 0x6a, 0x5e),
+            text: rgb(0xff, 0xff, 0xf0),
+            subtext: rgb(0xd9, 0xd3, 0xbd),
+            accent: rgb(0xfa, 0xca, 0x30),
+            accent2: rgb(0xb0, 0x3a, 0x48),
+            green: rgb(0x8f, 0xa8, 0x9e),
+            yellow: rgb(0xfa, 0xca, 0x30),
+            red: rgb(0xc0, 0x39, 0x4a),
+            peach: rgb(0xe0, 0x9a, 0x3a),
+            teal: rgb(0x7f, 0x9f, 0x94),
+            blue: rgb(0x7f, 0x9f, 0x94),
+        },
         "catppuccin-mocha" => Theme {
             name: "catppuccin-mocha",
             base: rgb(0x1e, 0x1e, 0x2e),
